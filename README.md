@@ -1,5 +1,9 @@
 # 3D Gimbal Wine Glass Holder — High-Sea Physics & 3D-Print Simulator
 
+[![3D Gimbal Wine Glass Holder — Live Simulator Preview](assets/preview1.jpg)](https://3d-gimbal.netlify.app/)
+
+🚀 **Live Web App:** [**https://3d-gimbal.netlify.app/**](https://3d-gimbal.netlify.app/) — **Try it live directly in your browser!** No installation, account, or backend required.
+
 An interactive **real-time 3D web simulation (Three.js)** of a **2-axis gimbaled wine glass holder** for rough seas — featuring volume-conserving 3D liquid sloshing physics (0–400 ml), X/Y/Z axis stretching, press-fit standard ball bearings (`608ZZ`, `625ZZ`, `6700ZZ`), print-bed contact area checks (`>= 30%`), and direct **1:1 mm `.STL` & `.STP` (STEP) CAD export** for 3D printing.
 
 ---
