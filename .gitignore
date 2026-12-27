@@ -1,0 +1,20 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs, temporary & archive files
+*.log
+*.tmp
+*.zip
+
+# Dependencies (none used, kept for safety)
+node_modules/
+
+# NOTE: Agent configuration, rules, and skills (AGENTS.md, .agents/)
+# are intentionally included in this repository.

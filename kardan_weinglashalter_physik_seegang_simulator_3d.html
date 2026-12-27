@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kardan-Weinglashalter: Physik- &amp; Seegang-Simulator</title>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #0f172a;
+      --border: #334155;
+      --border-light: #475569;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --orange: #f97316;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header & Presets */
+    .header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      transition: all 0.18s ease;
+      text-align: left;
+      min-width: 210px;
+    }
+
+    .preset-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--cyan);
+    }
+
+    .preset-btn.preset-bad {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.12), rgba(15, 23, 42, 0.95));
+    }
+    .preset-btn.preset-bad:hover,
+    .preset-btn.preset-bad.active {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 1px var(--rose), 0 6px 18px rgba(244, 63, 94, 0.22);
+    }
+
+    .preset-btn.preset-good {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.95));
+    }
+    .preset-btn.preset-good:hover,
+    .preset-btn.preset-good.active {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 1px var(--emerald), 0 6px 18px rgba(16, 185, 129, 0.22);
+    }
+
+    .preset-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Main 2-Column Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Canvas Panel */
+    .canvas-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .reset-btn {
+      appearance: none;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 360px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Right Column: Controls & Telemetry */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Status Badge */
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-stable {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .status-borderline {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .status-spill {
+      background: rgba(249, 115, 22, 0.18);
+      color: var(--orange);
+      border: 1px solid rgba(249, 115, 22, 0.5);
+    }
+
+    .status-unstable {
+      background: rgba(244, 63, 94, 0.18);
+      color: var(--rose);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+    }
+
+    /* Sliders */
+    .control-group {
+      margin-bottom: 14px;
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .control-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #0f172a;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-card.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .metric-sub {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .text-emerald { color: var(--emerald); }
+    .text-amber { color: var(--amber); }
+    .text-orange { color: var(--orange); }
+    .text-rose { color: var(--rose); }
+    .text-cyan { color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header with Quick Presets -->
+    <header class="header">
+      <div class="title-group">
+        <h1>
+          Kardan-Weinglashalter: Physik- &amp; Seegang-Simulator
+          <span class="title-badge">CAD / 625ZZ</span>
+        </h1>
+        <p>Echtzeit-Pendelphysik mit Schwerpunktanalyse, Scheinlot-Beschleunigung &amp; mechanischen Anschlägen (±35°)</p>
+      </div>
+
+      <div class="preset-bar">
+        <button id="btnPresetBad" class="preset-btn preset-bad" type="button">
+          <span class="preset-title"><span class="dot" style="background: var(--rose);"></span>KI-Bild (Fehlkonstruktion)</span>
+          <span class="preset-sub">Pivot 55 mm · Ballast 0 g · 180 ml</span>
+        </button>
+        <button id="btnPresetGood" class="preset-btn preset-good active" type="button">
+          <span class="preset-title"><span class="dot" style="background: var(--emerald);"></span>3D-Druck V2 (Stabilisiert)</span>
+          <span class="preset-sub">Pivot 160 mm · Ballast 300 g · 180 ml</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-grid">
+      <!-- Left: Interactive Canvas -->
+      <section class="canvas-panel">
+        <div class="canvas-toolbar">
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background: var(--cyan);"></span>Drehpunkt z_Pivot (625ZZ)</span>
+            <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span>CoM Stabil</span>
+            <span class="legend-item"><span class="dot" style="background: var(--rose);"></span>CoM Instabil</span>
+          </div>
+          <button id="btnReset" class="reset-btn" type="button">
+            ↺ Reset / Aufrichten
+          </button>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="simCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Right: Controls & Telemetry -->
+      <aside class="side-column">
+        <!-- Controls -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Parameter &amp; Seegang</span>
+            <span id="seaStateShort" class="control-value" style="font-size: 0.78rem;">Bft 4 · Mäßige Brise</span>
+          </div>
+
+          <!-- Beaufort -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="sliderBft">Windstärke / Seegang (Beaufort)</label>
+              <span id="valBft" class="control-value">Bft 4</span>
+            </div>
+            <input id="sliderBft" type="range" min="0" max="10" step="1" value="4" />
+            <div class="control-meta">
+              <span id="metaSeaName">Mäßige Brise (mäßig bewegte See)</span>
+              <span id="metaSeaParams">±11° · T = 5.2 s</span>
+            </div>
+          </div>
+
+          <!-- Wine Fill -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="sliderFill">Wein-Füllstand</label>
+              <span id="valFill" class="control-value">180 ml</span>
+            </div>
+            <input id="sliderFill" type="range" min="0" max="250" step="5" value="180" />
+            <div class="control-meta">
+              <span>0 ml (leer)</span>
+              <span>250 ml (randvoll)</span>
+            </div>
+          </div>
+
+          <!-- Pivot Height -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="sliderPivot">Drehpunkthöhe (z_Pivot)</label>
+              <span id="valPivot" class="control-value">160 mm</span>
+            </div>
+            <input id="sliderPivot" type="range" min="30" max="190" step="1" value="160" />
+            <div class="control-meta">
+              <span>30 mm (Stiel unten)</span>
+              <span>190 mm (Kelch oben)</span>
+            </div>
+          </div>
+
+          <!-- Ballast -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="sliderBallast">Ballastgewicht im Boden (-18 mm)</label>
+              <span id="valBallast" class="control-value">300 g</span>
+            </div>
+            <input id="sliderBallast" type="range" min="0" max="500" step="10" value="300" />
+            <div class="control-meta">
+              <span>0 g (ohne Ballast)</span>
+              <span>500 g (Stahl/Blei)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Telemetry -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Telemetrie &amp; Stabilität</span>
+            <span id="statusBadge" class="status-badge status-stable">STABIL</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="metric-card full-width">
+              <span class="metric-label">Berechnete Stabile Grenze</span>
+              <span id="valLimit" class="metric-value text-emerald">Stabil bis Bft 8 (±28° Rollwinkel)</span>
+              <span id="valLimitSub" class="metric-sub">Kein Anschlagen an ±35° Begrenzung, sicheres Rückstellmoment</span>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Schwerpunkt z_CoM</span>
+              <span id="valCom" class="metric-value">61.9 mm</span>
+              <span class="metric-sub">über Glasfuß (z = 0)</span>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Pendel-Hebelarm d</span>
+              <span id="valLever" class="metric-value text-emerald">+98.1 mm</span>
+              <span class="metric-sub">d = z_Pivot − z_CoM</span>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Gesamtmasse</span>
+              <span id="valMass" class="metric-value">690 g</span>
+              <span class="metric-sub">Glas + Wein + Korb + Ballast</span>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Rückstellmoment (15°)</span>
+              <span id="valTorque" class="metric-value">171.8 N·mm</span>
+              <span class="metric-sub">M = m · g · d · sin(15°)</span>
+            </div>
+
+            <div class="metric-card full-width">
+              <span class="metric-label">Pendel-Eigenperiode T₀</span>
+              <span id="valPeriod" class="metric-value">0.84 s</span>
+              <span class="metric-sub">Deutlich kürzer als typische Wellenperioden (3–9 s)</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. BEAUFORT SEA STATE TABLE (0 - 10)
+      // =========================================================================
+      const BEAUFORT_DATA = [
+        { bft: 0, name: "Windstille (spiegelglatt)",       rollDeg: 0.0,  period: 8.0, latG: 0.00 },
+        { bft: 1, name: "Leiser Zug (Kräuselwellen)",      rollDeg: 2.0,  period: 6.5, latG: 0.01 },
+        { bft: 2, name: "Leichte Brise (kleine Wellen)",   rollDeg: 4.5,  period: 5.8, latG: 0.025 },
+        { bft: 3, name: "Schwache Brise (Schaumköpfe)",    rollDeg: 7.5,  period: 5.5, latG: 0.045 },
+        { bft: 4, name: "Mäßige Brise (bewegte See)",      rollDeg: 11.0, period: 5.2, latG: 0.07 },
+        { bft: 5, name: "Frische Brise (mäßige Wellen)",   rollDeg: 15.0, period: 5.0, latG: 0.10 },
+        { bft: 6, name: "Starker Wind (große Wellen)",     rollDeg: 19.5, period: 4.8, latG: 0.135 },
+        { bft: 7, name: "Steifer Wind (grobe See)",        rollDeg: 24.0, period: 4.6, latG: 0.175 },
+        { bft: 8, name: "Stürmischer Wind (sehr grob)",    rollDeg: 28.0, period: 4.5, latG: 0.215 },
+        { bft: 9, name: "Sturm (hohe Wellen)",             rollDeg: 33.5, period: 4.3, latG: 0.27 },
+        { bft: 10, name: "Schwerer Sturm (sehr hoch)",     rollDeg: 39.0, period: 4.1, latG: 0.33 }
+      ];
+
+      // =========================================================================
+      // 2. PHYSICAL CONSTANTS & STATE
+      // =========================================================================
+      const G = 9.81; // m/s^2
+      const STOP_ANGLE_DEG = 35;
+      const STOP_ANGLE_RAD = (STOP_ANGLE_DEG * Math.PI) / 180;
+
+      // Component constants (heights in mm relative to glass base z = 0)
+      const MASS_GLASS_G = 145;
+      const Z_GLASS_MM = 112;      // 220 mm wine glass CoM
+      const MASS_BASKET_G = 65;    // 3D printed PETG inner basket + 625ZZ seats
+      const Z_BALLAST_MM = -18;    // Ballast disc beneath glass foot
+
+      const params = {
+        bft: 4,
+        fillMl: 180,
+        pivotMm: 160,
+        ballastG: 300
+      };
+
+      const sim = {
+        time: 0,
+        shipAngle: 0,       // rad (world angle of deck)
+        shipOmega: 0,       // rad/s
+        shipLatAcc: 0,      // m/s^2 (lateral acceleration at deck)
+        gimbalAngle: 0,     // rad (world angle of inner basket)
+        gimbalOmega: 0,     // rad/s
+        wineSurfAngle: 0,   // rad (world angle of wine surface)
+        hittingStop: false,
+        spilling: false,
+        tippedOver: false,
+        droplets: []
+      };
+
+      // =========================================================================
+      // 3. DOM ELEMENTS
+      // =========================================================================
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const btnPresetBad = document.getElementById("btnPresetBad");
+      const btnPresetGood = document.getElementById("btnPresetGood");
+      const btnReset = document.getElementById("btnReset");
+
+      const sliderBft = document.getElementById("sliderBft");
+      const sliderFill = document.getElementById("sliderFill");
+      const sliderPivot = document.getElementById("sliderPivot");
+      const sliderBallast = document.getElementById("sliderBallast");
+
+      const valBft = document.getElementById("valBft");
+      const seaStateShort = document.getElementById("seaStateShort");
+      const metaSeaName = document.getElementById("metaSeaName");
+      const metaSeaParams = document.getElementById("metaSeaParams");
+      const valFill = document.getElementById("valFill");
+      const valPivot = document.getElementById("valPivot");
+      const valBallast = document.getElementById("valBallast");
+
+      const statusBadge = document.getElementById("statusBadge");
+      const valLimit = document.getElementById("valLimit");
+      const valLimitSub = document.getElementById("valLimitSub");
+      const valCom = document.getElementById("valCom");
+      const valLever = document.getElementById("valLever");
+      const valMass = document.getElementById("valMass");
+      const valTorque = document.getElementById("valTorque");
+      const valPeriod = document.getElementById("valPeriod");
+
+      // =========================================================================
+      // 4. PHYSICS CALCULATIONS
+      // =========================================================================
+      function computeProperties() {
+        const mWine = params.fillMl; // 1 g/ml
+        const zWine = 105 + 0.24 * params.fillMl; // bowl starts at ~100 mm
+        const zBasket = Math.max(15, params.pivotMm * 0.5);
+        const mBallast = params.ballastG;
+
+        const totalMassG = MASS_GLASS_G + mWine + MASS_BASKET_G + mBallast;
+        const totalMassKg = totalMassG / 1000;
+
+        const zComMm =
+          (MASS_GLASS_G * Z_GLASS_MM +
+            mWine * zWine +
+            MASS_BASKET_G * zBasket +
+            mBallast * Z_BALLAST_MM) /
+          totalMassG;
+
+        const leverMm = params.pivotMm - zComMm; // positive = stable (CoM below Pivot)
+        const leverM = leverMm / 1000;
+
+        // Moment of inertia I about pivot (kg * m^2)
+        const dGlass = (Z_GLASS_MM - params.pivotMm) / 1000;
+        const dWine = (zWine - params.pivotMm) / 1000;
+        const dBasket = (zBasket - params.pivotMm) / 1000;
+        const dBallast = (Z_BALLAST_MM - params.pivotMm) / 1000;
+
+        const I =
+          (MASS_GLASS_G / 1000) * (dGlass * dGlass + 0.0018) +
+          (mWine / 1000) * (dWine * dWine + 0.0009) +
+          (MASS_BASKET_G / 1000) * (dBasket * dBasket + 0.0022) +
+          (mBallast / 1000) * (dBallast * dBallast + 0.0005);
+
+        // Restoring torque at 15 deg (N * mm)
+        const torque15Nmm =
+          totalMassKg * G * leverMm * Math.sin((15 * Math.PI) / 180);
+
+        // Natural pendulum period T0 (s)
+        let periodT0 = Infinity;
+        if (leverM > 0.001) {
+          periodT0 = 2 * Math.PI * Math.sqrt(I / (totalMassKg * G * leverM));
+        }
+
+        // Compute stable Beaufort limit
+        // Criteria:
+        // 1) leverMm > 5 mm (positive stability)
+        // 2) Restoring torque sufficient against bearing friction & inertia
+        // 3) Combined roll angle + dynamic overshoot stays within ±35° mechanical stop
+        let maxStableBft = -1;
+        if (leverMm > 5) {
+          // Stability factor based on lever arm (at d >= 80 mm full mechanical clearance up to ~28-30 deg)
+          const leverFactor = Math.min(1.0, leverMm / 65);
+          for (let i = 0; i < BEAUFORT_DATA.length; i++) {
+            const sea = BEAUFORT_DATA[i];
+            // Apparent vertical tilt from lateral acceleration
+            const apparentTiltDeg = (Math.atan(sea.latG) * 180) / Math.PI;
+            // Peak relative angle needed by gimbal
+            const dynamicMargin = 3.5 + (1 - leverFactor) * 12;
+            const peakRelDeg = sea.rollDeg + dynamicMargin - apparentTiltDeg * 0.35;
+            if (peakRelDeg <= STOP_ANGLE_DEG - 1.5 && leverMm >= 12) {
+              maxStableBft = i;
+            } else if (i === 0 && leverMm > 5) {
+              maxStableBft = 0;
+            }
+          }
+        }
+
+        return {
+          totalMassG,
+          totalMassKg,
+          zComMm,
+          leverMm,
+          leverM,
+          I,
+          torque15Nmm,
+          periodT0,
+          maxStableBft
+        };
+      }
+
+      // =========================================================================
+      // 5. SIMULATION STEP (SUB-STEPPED)
+      // =========================================================================
+      function stepPhysics(dt) {
+        const props = computeProperties();
+        const sea = BEAUFORT_DATA[params.bft];
+        const rollAmpRad = (sea.rollDeg * Math.PI) / 180;
+        const w1 = (2 * Math.PI) / sea.period;
+        const w2 = w1 * 1.63; // secondary wave harmonic
+
+        const subSteps = 10;
+        const h = dt / subSteps;
+
+        let hitStopNow = false;
+
+        for (let s = 0; s < subSteps; s++) {
+          sim.time += h;
+
+          // Ship roll angle (primary + secondary wave)
+          const t = sim.time;
+          const prevShipAngle = sim.shipAngle;
+          sim.shipAngle =
+            rollAmpRad * (0.78 * Math.sin(w1 * t) + 0.22 * Math.sin(w2 * t + 1.1));
+          sim.shipOmega = (sim.shipAngle - prevShipAngle) / h;
+
+          // Lateral acceleration (in phase with roll acceleration / wave slope)
+          sim.shipLatAcc =
+            sea.latG * G * (0.78 * Math.sin(w1 * t + 0.4) + 0.22 * Math.sin(w2 * t + 1.5));
+
+          // Small perturbation if inverted pendulum is perfectly balanced at 0
+          if (props.leverM <= 0 && Math.abs(sim.gimbalAngle) < 0.008 && Math.abs(sim.gimbalOmega) < 0.01) {
+            sim.gimbalAngle += 0.012;
+          }
+
+          // Torques on inner gimbal basket
+          // 1. Gravity torque: -m * g * d * sin(phi)
+          const tauGravity = -props.totalMassKg * G * props.leverM * Math.sin(sim.gimbalAngle);
+
+          // 2. Inertial torque from lateral ship acceleration (Scheinlot)
+          const tauLateral = -props.totalMassKg * sim.shipLatAcc * props.leverM * Math.cos(sim.gimbalAngle) * 0.55;
+
+          // 3. 625ZZ Ball bearing damping (very low friction, slight aerodynamic/fluid damping)
+          const relOmega = sim.gimbalOmega - sim.shipOmega;
+          const dampingCoeff = 0.0045;
+          const tauDamp = -dampingCoeff * relOmega;
+
+          const alpha = (tauGravity + tauLateral + tauDamp) / props.I;
+
+          sim.gimbalOmega += alpha * h;
+          sim.gimbalAngle += sim.gimbalOmega * h;
+
+          // Mechanical stops at ±35° relative to outer fork (shipAngle)
+          const relAngle = sim.gimbalAngle - sim.shipAngle;
+          if (relAngle > STOP_ANGLE_RAD) {
+            sim.gimbalAngle = sim.shipAngle + STOP_ANGLE_RAD;
+            if (sim.gimbalOmega > sim.shipOmega) {
+              sim.gimbalOmega = sim.shipOmega - (sim.gimbalOmega - sim.shipOmega) * 0.25;
+            }
+            hitStopNow = true;
+          } else if (relAngle < -STOP_ANGLE_RAD) {
+            sim.gimbalAngle = sim.shipAngle - STOP_ANGLE_RAD;
+            if (sim.gimbalOmega < sim.shipOmega) {
+              sim.gimbalOmega = sim.shipOmega - (sim.gimbalOmega - sim.shipOmega) * 0.25;
+            }
+            hitStopNow = true;
+          }
+        }
+
+        sim.hittingStop = hitStopNow;
+        sim.tippedOver = props.leverMm <= 0 && Math.abs(sim.gimbalAngle) > 0.32;
+
+        // Wine surface tries to align with apparent vertical (Scheinlot)
+        const apparentVert = -Math.atan2(sim.shipLatAcc * 0.55, G);
+        const targetWineAngle = apparentVert;
+        sim.wineSurfAngle += (targetWineAngle - sim.wineSurfAngle) * Math.min(1, dt * 8);
+
+        // Spill detection
+        const relWineTilt = Math.abs(sim.gimbalAngle - sim.wineSurfAngle);
+        const spillThreshold = params.fillMl > 190 ? 0.32 : 0.42;
+        sim.spilling =
+          params.fillMl > 15 &&
+          (sim.tippedOver || relWineTilt > spillThreshold || (sim.hittingStop && Math.abs(sim.gimbalAngle) > 0.30));
+
+        // Spawn wine splash droplets if spilling
+        if (sim.spilling && Math.random() < 0.55) {
+          const dir = sim.gimbalAngle >= 0 ? 1 : -1;
+          sim.droplets.push({
+            x: 0,
+            y: 0,
+            vx: dir * (40 + Math.random() * 75),
+            vy: -20 - Math.random() * 55,
+            life: 1.0,
+            size: 2.2 + Math.random() * 2.5,
+            spawned: false
+          });
+        }
+
+        // Update droplets
+        for (let i = sim.droplets.length - 1; i >= 0; i--) {
+          const d = sim.droplets[i];
+          if (d.spawned) {
+            d.vy += 280 * dt;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.life -= dt * 1.35;
+          }
+          if (d.life <= 0) {
+            sim.droplets.splice(i, 1);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. CANVAS RENDERING
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawSimulation() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const props = computeProperties();
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background CAD Grid
+        ctx.save();
+        ctx.strokeStyle = "rgba(51, 65, 85, 0.28)";
+        ctx.lineWidth = 1;
+        const gridStep = 28;
+        for (let x = 0; x < w; x += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y < h; y += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Scale: mm to pixels
+        const pxPerMm = Math.min(w, h) / 340;
+        const centerX = w * 0.5;
+        const deckY = h * 0.80;
+
+        // Horizon / True Vertical reference line
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX, 20);
+        ctx.lineTo(centerX, h - 20);
+        ctx.stroke();
+        ctx.restore();
+
+        // Subtle animated ocean wave background behind deck
+        ctx.save();
+        const sea = BEAUFORT_DATA[params.bft];
+        const waveAmp = 3 + sea.bft * 2.2;
+        ctx.fillStyle = "rgba(14, 116, 144, 0.10)";
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 12) {
+          const y =
+            h * 0.78 +
+            Math.sin(x * 0.014 + sim.time * 2.1) * waveAmp +
+            Math.cos(x * 0.025 - sim.time * 1.4) * (waveAmp * 0.45);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Pivot coordinates in ship-frame (glass foot is 46 mm above deck)
+        const glassBaseAboveDeckMm = 48;
+        const pivotAboveDeckMm = glassBaseAboveDeckMm + params.pivotMm;
+
+        // World coordinates of the Pivot
+        const pivotWorldX = centerX + Math.sin(sim.shipAngle) * (pivotAboveDeckMm * pxPerMm);
+        const pivotWorldY = deckY - Math.cos(sim.shipAngle) * (pivotAboveDeckMm * pxPerMm);
+
+        // =====================================================================
+        // DRAW SHIP DECK & OUTER GIMBAL FORK (rotated by shipAngle)
+        // =====================================================================
+        ctx.save();
+        ctx.translate(centerX, deckY);
+        ctx.rotate(sim.shipAngle);
+
+        // Ship Table / Deck
+        const deckW = w * 0.78;
+        const deckGrad = ctx.createLinearGradient(0, 0, 0, 26);
+        deckGrad.addColorStop(0, "#334155");
+        deckGrad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = deckGrad;
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, -deckW / 2, 0, deckW, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Deck label
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 10px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`SCHIFFSDECK ${(sim.shipAngle * 180 / Math.PI).toFixed(1)}°`, deckW / 2 - 10, 14);
+
+        // Pedestal Base on Deck
+        ctx.fillStyle = "#475569";
+        ctx.strokeStyle = "#64748b";
+        roundRect(ctx, -48 * pxPerMm, -12 * pxPerMm, 96 * pxPerMm, 12 * pxPerMm, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Outer Gimbal Fork (U-shape rising to pivotAboveDeckMm)
+        const forkHalfW = 70 * pxPerMm;
+        const forkTopY = -pivotAboveDeckMm * pxPerMm;
+        const forkBottomY = -12 * pxPerMm;
+
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = Math.max(6, 9 * pxPerMm);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-forkHalfW, forkTopY);
+        ctx.lineTo(-forkHalfW, forkBottomY - 12 * pxPerMm);
+        ctx.quadraticCurveTo(-forkHalfW, forkBottomY, -forkHalfW + 16 * pxPerMm, forkBottomY);
+        ctx.lineTo(forkHalfW - 16 * pxPerMm, forkBottomY);
+        ctx.quadraticCurveTo(forkHalfW, forkBottomY, forkHalfW, forkBottomY - 12 * pxPerMm);
+        ctx.lineTo(forkHalfW, forkTopY);
+        ctx.stroke();
+
+        // Mechanical Stop Sector (±35°) subtly drawn around Pivot
+        ctx.save();
+        ctx.translate(0, forkTopY);
+        ctx.fillStyle = sim.hittingStop ? "rgba(249, 115, 22, 0.14)" : "rgba(56, 189, 248, 0.06)";
+        ctx.strokeStyle = sim.hittingStop ? "rgba(249, 115, 22, 0.55)" : "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1;
+        const arcR = 54 * pxPerMm;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, arcR, Math.PI / 2 - STOP_ANGLE_RAD, Math.PI / 2 + STOP_ANGLE_RAD);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // ±35° label
+        ctx.fillStyle = sim.hittingStop ? "#f97316" : "rgba(148, 163, 184, 0.7)";
+        ctx.font = "600 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("±35°", 0, arcR + 12);
+        ctx.restore();
+
+        // 625ZZ Ball Bearings at Pivot (Cyan highlight)
+        const bearingR = Math.max(6, 8 * pxPerMm);
+        [-forkHalfW, forkHalfW].forEach((bx) => {
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(bx, forkTopY, bearingR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(bx, forkTopY, bearingR * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+
+        // =====================================================================
+        // DRAW INNER GIMBAL BASKET, BALLAST & WINE GLASS (rotated by gimbalAngle)
+        // =====================================================================
+        ctx.save();
+        ctx.translate(pivotWorldX, pivotWorldY);
+        ctx.rotate(sim.gimbalAngle);
+
+        // Local coordinate system: (0,0) is at Pivot!
+        // Glass foot is at y = +params.pivotMm * pxPerMm (downwards)
+        const yFoot = params.pivotMm * pxPerMm;
+        const innerHalfW = 55 * pxPerMm;
+
+        // Inner Gimbal Basket Arms (connecting Pivot to Glass Base)
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = Math.max(3.5, 5 * pxPerMm);
+        ctx.beginPath();
+        ctx.moveTo(-innerHalfW, 0);
+        ctx.lineTo(-innerHalfW, yFoot - 6 * pxPerMm);
+        ctx.quadraticCurveTo(-innerHalfW, yFoot + 4 * pxPerMm, -innerHalfW + 12 * pxPerMm, yFoot + 4 * pxPerMm);
+        ctx.lineTo(innerHalfW - 12 * pxPerMm, yFoot + 4 * pxPerMm);
+        ctx.quadraticCurveTo(innerHalfW, yFoot + 4 * pxPerMm, innerHalfW, yFoot - 6 * pxPerMm);
+        ctx.lineTo(innerHalfW, 0);
+        ctx.stroke();
+
+        // Pivot Axle Bar (dashed subtle)
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(-innerHalfW - 12 * pxPerMm, 0);
+        ctx.lineTo(innerHalfW + 12 * pxPerMm, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ballast Weight under Glass Base (at z = -18 mm => y = yFoot + 18 * pxPerMm)
+        if (params.ballastG > 0) {
+          const ballastH = (8 + (params.ballastG / 500) * 16) * pxPerMm;
+          const ballastW = (34 + (params.ballastG / 500) * 32) * pxPerMm;
+          const yBallastTop = yFoot + 6 * pxPerMm;
+
+          const bGrad = ctx.createLinearGradient(-ballastW / 2, 0, ballastW / 2, 0);
+          bGrad.addColorStop(0, "#475569");
+          bGrad.addColorStop(0.5, "#94a3b8");
+          bGrad.addColorStop(1, "#334155");
+          ctx.fillStyle = bGrad;
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.2;
+          roundRect(ctx, -ballastW / 2, yBallastTop, ballastW, ballastH, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 9px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`${params.ballastG}g`, 0, yBallastTop + ballastH * 0.65);
+        }
+
+        // =====================================================================
+        // WINE GLASS (Height 220 mm: Foot 0, Stem 0..95, Bowl 95..220)
+        // =====================================================================
+        const yStemTop = yFoot - 95 * pxPerMm;
+        const yRim = yFoot - 220 * pxPerMm;
+        const bowlMaxR = 42 * pxPerMm;
+        const rimR = 32 * pxPerMm;
+
+        // Wine Liquid inside Bowl (clipped to bowl path)
+        if (params.fillMl > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(-rimR + 2, yRim);
+          ctx.bezierCurveTo(-bowlMaxR, yRim + 45 * pxPerMm, -bowlMaxR, yStemTop - 8 * pxPerMm, 0, yStemTop - 2 * pxPerMm);
+          ctx.bezierCurveTo(bowlMaxR, yStemTop - 8 * pxPerMm, bowlMaxR, yRim + 45 * pxPerMm, rimR - 2, yRim);
+          ctx.closePath();
+          ctx.clip();
+
+          // Wine fill height (from yStemTop up towards yRim)
+          const fillFrac = params.fillMl / 250;
+          const wineLevelY = yStemTop - (14 + fillFrac * 88) * pxPerMm;
+
+          // Rotate wine surface relative to glass
+          const relWineAngle = sim.wineSurfAngle - sim.gimbalAngle;
+          ctx.translate(0, wineLevelY);
+          ctx.rotate(relWineAngle);
+
+          const wineGrad = ctx.createLinearGradient(0, 0, 0, 110 * pxPerMm);
+          wineGrad.addColorStop(0, "rgba(253, 224, 71, 0.85)");
+          wineGrad.addColorStop(0.4, "rgba(234, 179, 8, 0.88)");
+          wineGrad.addColorStop(1, "rgba(202, 138, 4, 0.92)");
+          ctx.fillStyle = wineGrad;
+          ctx.fillRect(-120 * pxPerMm, 0, 240 * pxPerMm, 160 * pxPerMm);
+
+          // Meniscus highlight
+          ctx.strokeStyle = "rgba(254, 249, 195, 0.9)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-80 * pxPerMm, 0);
+          ctx.lineTo(80 * pxPerMm, 0);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // Glass Outline (Foot, Stem, Bowl)
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.fillStyle = "rgba(248, 250, 252, 0.06)";
+
+        // Bowl
+        ctx.beginPath();
+        ctx.moveTo(-rimR, yRim);
+        ctx.bezierCurveTo(-bowlMaxR, yRim + 45 * pxPerMm, -bowlMaxR, yStemTop - 8 * pxPerMm, 0, yStemTop);
+        ctx.bezierCurveTo(bowlMaxR, yStemTop - 8 * pxPerMm, bowlMaxR, yRim + 45 * pxPerMm, rimR, yRim);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rim ellipse
+        ctx.beginPath();
+        ctx.ellipse(0, yRim, rimR, 4 * pxPerMm, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Stem
+        ctx.lineWidth = Math.max(3, 4.5 * pxPerMm);
+        ctx.beginPath();
+        ctx.moveTo(0, yStemTop);
+        ctx.lineTo(0, yFoot);
+        ctx.stroke();
+
+        // Foot
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-34 * pxPerMm, yFoot);
+        ctx.lineTo(34 * pxPerMm, yFoot);
+        ctx.stroke();
+
+        // Spawn droplet world coordinates at rim if newly created
+        for (let i = 0; i < sim.droplets.length; i++) {
+          const d = sim.droplets[i];
+          if (!d.spawned) {
+            const rimSide = sim.gimbalAngle >= 0 ? rimR : -rimR;
+            const cosA = Math.cos(sim.gimbalAngle);
+            const sinA = Math.sin(sim.gimbalAngle);
+            d.x = pivotWorldX + rimSide * cosA - yRim * sinA;
+            d.y = pivotWorldY + rimSide * sinA + yRim * cosA;
+            d.spawned = true;
+          }
+        }
+
+        // =====================================================================
+        // TECHNICAL OVERLAYS (CoM, Pivot Crosshair, Lever Arm d)
+        // =====================================================================
+        const yCom = (params.pivotMm - props.zComMm) * pxPerMm;
+        const isStable = props.leverMm > 0;
+        const comColor = isStable ? "#10b981" : "#f43f5e";
+
+        // Dimension arrow for lever arm d = z_Pivot - z_CoM
+        const dimX = innerHalfW + 24 * pxPerMm;
+        ctx.strokeStyle = comColor;
+        ctx.fillStyle = comColor;
+        ctx.lineWidth = 1.5;
+
+        // Horizontal guide lines
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dimX + 6, 0);
+        ctx.moveTo(0, yCom);
+        ctx.lineTo(dimX + 6, yCom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Vertical arrow
+        if (Math.abs(yCom) > 6) {
+          ctx.beginPath();
+          ctx.moveTo(dimX, 0);
+          ctx.lineTo(dimX, yCom);
+          ctx.stroke();
+
+          // Arrowheads
+          const dir = yCom > 0 ? 1 : -1;
+          drawArrowHead(ctx, dimX, 0, -dir, comColor);
+          drawArrowHead(ctx, dimX, yCom, dir, comColor);
+        }
+
+        // Lever arm label
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.textAlign = "left";
+        const dSign = props.leverMm >= 0 ? "+" : "";
+        ctx.fillText(`d = ${dSign}${props.leverMm.toFixed(0)} mm`, dimX + 8, yCom / 2 + 4);
+
+        // CoM Target Symbol (Green if below pivot, Red if above pivot)
+        ctx.save();
+        ctx.translate(0, yCom);
+        ctx.fillStyle = comColor;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Quartered engineering CoM symbol
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 6, 0, Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 6, Math.PI, Math.PI * 1.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = comColor;
+        ctx.font = "700 10px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText("CoM", -12, 4);
+        ctx.restore();
+
+        // Cyan Crosshair at Pivot (0, 0)
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(10, 0);
+        ctx.moveTo(0, -10);
+        ctx.lineTo(0, 10);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // =====================================================================
+        // DRAW WINE SPLASH DROPLETS (World Space)
+        // =====================================================================
+        for (let i = 0; i < sim.droplets.length; i++) {
+          const d = sim.droplets[i];
+          if (!d.spawned) continue;
+          ctx.fillStyle = `rgba(250, 204, 21, ${Math.max(0, d.life)})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // =====================================================================
+        // ON-CANVAS WARNING BANNER
+        // =====================================================================
+        if (props.leverMm <= 0) {
+          drawCanvasBanner(ctx, w, "⚠ KIPPT UM — INVERSES PENDEL (CoM ÜBER DREHPUNKT)", "#f43f5e");
+        } else if (sim.spilling) {
+          drawCanvasBanner(ctx, w, "⚠ WEIN SCHWAPPT ÜBER / ANSCHLAG ERREICHT", "#f97316");
+        }
+      }
+
+      function drawArrowHead(ctx, x, y, dirY, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 4, y - dirY * 6);
+        ctx.lineTo(x + 4, y - dirY * 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawCanvasBanner(ctx, w, text, color) {
+        ctx.save();
+        ctx.font = "700 12px ui-monospace, monospace";
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 28;
+        const bx = (w - bw) / 2;
+        const by = 14;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, bx, by, bw, 30, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.fillText(text, w / 2, by + 19);
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      // =========================================================================
+      // 7. UI & TELEMETRY UPDATES
+      // =========================================================================
+      function updateTelemetry() {
+        const props = computeProperties();
+        const sea = BEAUFORT_DATA[params.bft];
+
+        // Slider labels
+        valBft.textContent = `Bft ${sea.bft}`;
+        seaStateShort.textContent = `Bft ${sea.bft} · ±${sea.rollDeg.toFixed(0)}°`;
+        metaSeaName.textContent = sea.name;
+        metaSeaParams.textContent = `±${sea.rollDeg.toFixed(1)}° · T = ${sea.period.toFixed(1)} s`;
+
+        valFill.textContent = `${params.fillMl} ml`;
+        valPivot.textContent = `${params.pivotMm} mm`;
+        valBallast.textContent = `${params.ballastG} g`;
+
+        // Telemetry metrics
+        valCom.textContent = `${props.zComMm.toFixed(1)} mm`;
+
+        const dSign = props.leverMm >= 0 ? "+" : "";
+        valLever.textContent = `${dSign}${props.leverMm.toFixed(1)} mm`;
+        valLever.className = "metric-value " + (props.leverMm > 15 ? "text-emerald" : props.leverMm > 0 ? "text-amber" : "text-rose");
+
+        valMass.textContent = `${props.totalMassG.toFixed(0)} g`;
+        valTorque.textContent = `${props.torque15Nmm.toFixed(1)} N·mm`;
+        valTorque.className = "metric-value " + (props.torque15Nmm > 20 ? "text-emerald" : props.torque15Nmm > 0 ? "text-amber" : "text-rose");
+
+        if (isFinite(props.periodT0)) {
+          valPeriod.textContent = `${props.periodT0.toFixed(2)} s`;
+        } else {
+          valPeriod.textContent = "∞ (Instabil)";
+        }
+
+        // Stable Limit Card
+        if (props.maxStableBft < 0) {
+          valLimit.textContent = "0 Bft — kippt im Stand!";
+          valLimit.className = "metric-value text-rose";
+          valLimitSub.textContent = "Schwerpunkt liegt über dem Drehpunkt (inverses Pendel)";
+        } else {
+          const limSea = BEAUFORT_DATA[props.maxStableBft];
+          valLimit.textContent = `Stabil bis Bft ${limSea.bft} (±${limSea.rollDeg.toFixed(0)}° Rollwinkel)`;
+          valLimit.className = "metric-value " + (props.maxStableBft >= 6 ? "text-emerald" : "text-amber");
+          valLimitSub.textContent =
+            props.maxStableBft >= 8
+              ? "Seetauglich: sicherer Pendelweg innerhalb ±35°"
+              : "Begrenzte Seetauglichkeit: mehr Ballast oder höheren Drehpunkt wählen";
+        }
+
+        // Status Badge
+        if (props.leverMm <= 0) {
+          statusBadge.textContent = "INSTABIL / INVERSES PENDEL";
+          statusBadge.className = "status-badge status-unstable";
+        } else if (sim.spilling || sim.hittingStop) {
+          statusBadge.textContent = "ANSCHLAG / SCHWAPPT ÜBER";
+          statusBadge.className = "status-badge status-spill";
+        } else if (props.leverMm < 25 || params.bft > props.maxStableBft) {
+          statusBadge.textContent = "GRENZWERTIG";
+          statusBadge.className = "status-badge status-borderline";
+        } else {
+          statusBadge.textContent = "STABIL";
+          statusBadge.className = "status-badge status-stable";
+        }
+      }
+
+      // =========================================================================
+      // 8. PRESETS & EVENTS
+      // =========================================================================
+      function applyPreset(type) {
+        if (type === "bad") {
+          params.pivotMm = 55;
+          params.ballastG = 0;
+          params.fillMl = 180;
+          btnPresetBad.classList.add("active");
+          btnPresetGood.classList.remove("active");
+        } else {
+          params.pivotMm = 160;
+          params.ballastG = 300;
+          params.fillMl = 180;
+          btnPresetGood.classList.add("active");
+          btnPresetBad.classList.remove("active");
+        }
+        sliderPivot.value = params.pivotMm;
+        sliderBallast.value = params.ballastG;
+        sliderFill.value = params.fillMl;
+        resetGimbal();
+        updateTelemetry();
+      }
+
+      function resetGimbal() {
+        sim.gimbalAngle = 0;
+        sim.gimbalOmega = 0;
+        sim.wineSurfAngle = 0;
+        sim.droplets = [];
+      }
+
+      btnPresetBad.addEventListener("click", () => applyPreset("bad"));
+      btnPresetGood.addEventListener("click", () => applyPreset("good"));
+      btnReset.addEventListener("click", resetGimbal);
+
+      sliderBft.addEventListener("input", (e) => {
+        params.bft = parseInt(e.target.value, 10);
+        updateTelemetry();
+      });
+
+      sliderFill.addEventListener("input", (e) => {
+        params.fillMl = parseInt(e.target.value, 10);
+        btnPresetBad.classList.remove("active");
+        btnPresetGood.classList.remove("active");
+        updateTelemetry();
+      });
+
+      sliderPivot.addEventListener("input", (e) => {
+        params.pivotMm = parseInt(e.target.value, 10);
+        btnPresetBad.classList.remove("active");
+        btnPresetGood.classList.remove("active");
+        updateTelemetry();
+      });
+
+      sliderBallast.addEventListener("input", (e) => {
+        params.ballastG = parseInt(e.target.value, 10);
+        btnPresetBad.classList.remove("active");
+        btnPresetGood.classList.remove("active");
+        updateTelemetry();
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // =========================================================================
+      // 9. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = 0;
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        stepPhysics(dt);
+        drawSimulation();
+        updateTelemetry();
+
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        applyPreset("good");
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

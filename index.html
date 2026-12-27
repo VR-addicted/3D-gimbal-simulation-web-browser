@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Kardan-Weinglashalter · Hochsee-Physik &amp; 3D-Druck-Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="assets/gimbal-icon.svg" />
+  <link rel="stylesheet" href="css/styles.css?v=4.0" />
+</head>
+<body>
+  <!-- Vollbild 3D-WebGL Bühne mit freiem Kamera-Orbit -->
+  <div id="viewport3d" aria-label="Interaktive 3D Kardan-Simulation"></div>
+
+  <!-- Schwebende Kopfzeile: Titel, Schnell-Presets & Ansichtsmodus -->
+  <header class="top-hud">
+    <div class="brand-block">
+      <img src="assets/gimbal-icon.svg" alt="Kardan Icon" class="brand-icon" />
+      <div>
+        <div class="brand-title">
+          3D Kardan-Weinglas · Hochsee &amp; CAD-Simulator
+          <span id="badgeBearingTop" class="badge-pill">4× 608ZZ Press-Fit</span>
+        </div>
+        <div class="brand-sub">
+          2-Achsen-Kardanpendel · Exakte 3D-Flüssigkeitsoberfläche (bis 400 ml) · ≥30% Druckbettauflage &amp; STL-Export
+        </div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <!-- NEU: 1-Klick Design-Umschalter zwischen Maker-3D-Druck & Edlem Nautic-Schiffskompass -->
+      <div class="segmented-bar design-bar" role="group" aria-label="CAD Design Stil">
+        <button class="seg-btn design-btn active" data-design="nautic" type="button" title="Edles Schiffskompass-Design mit Holz-/Stahlsockel, U-Bügel &amp; geschlossenen Messingkappen">
+          🧭 Design: Nautic-Kompass
+        </button>
+        <button class="seg-btn design-btn" data-design="maker" type="button" title="Funktionales 3D-Druck-Design mit druckbett-planen Ringen &amp; offenen Press-Fit-Lagertürmen">
+          🛠️ Design: Maker-CAD
+        </button>
+      </div>
+
+      <span class="divider-v"></span>
+
+      <button id="btnPresetBad" class="preset-chip bad" type="button" title="Drehpunkt tief am Stiel ohne Ballast (wie im fehlerhaften KI-Bild)">
+        <span class="dot" style="background: var(--rose);"></span>
+        KI-Bild (Fehlkonstruktion)
+      </button>
+      <button id="btnPresetGood" class="preset-chip good active" type="button" title="Drehpunkt auf Flüssigkeitshöhe + 300g Ballast unter Glasfuß">
+        <span class="dot" style="background: var(--emerald);"></span>
+        3D-Druck V2 (Seetauglich)
+      </button>
+      <button id="btnPresetStorm" class="preset-chip storm" type="button" title="Bft 8 Sturmtest mit randvollen 400 ml und gestrecktem Kardan">
+        <span class="dot" style="background: var(--cyan);"></span>
+        Sturm-Test (400 ml)
+      </button>
+
+      <span class="divider-v"></span>
+
+      <div class="segmented-bar" role="group" aria-label="3D Ansichtsmodus">
+        <button class="seg-btn active" data-viewmode="sim" type="button">3D Seegang</button>
+        <button class="seg-btn" data-viewmode="exploded" type="button">Explosion</button>
+        <button class="seg-btn" data-viewmode="printbed" type="button">Druckbett</button>
+      </div>
+
+      <button id="btnImpulse" class="action-btn warn" type="button" title="Wellen-Schlag / Glas manuell anstoßen">
+        ⚡ Wellen-Stoß
+      </button>
+      <button id="btnReset" class="action-btn" type="button" title="Glas wieder aufrichten und frisch befüllen">
+        ↺ Reset &amp; Füllen
+      </button>
+    </div>
+  </header>
+
+  <!-- LINKE SCHWEBENDE SEMI-TRANSPARENTE REGLER-SPALTE -->
+  <aside class="side-dock left">
+    <!-- Gruppe 1: Seegang & Flüssigkeit bis 400 ml -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">🌊 Seegang &amp; Flüssigkeit</span>
+        <span class="summary-right">
+          <span id="sumBft" class="ctrl-val">Bft 5</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderBft">Windstärke / Seegang (Beaufort)</label>
+            <span id="valBft" class="ctrl-val">Bft 5</span>
+          </div>
+          <input id="sliderBft" type="range" min="0" max="10" step="1" value="5" />
+          <div class="ctrl-sub">
+            <span id="metaSeaName">Frische Brise (mäßige Wellen)</span>
+            <span id="metaSeaAngles">±15.0° · 5.0 s</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderWaveMix">Wellenrichtung (2-Achsen Kreuzsee)</label>
+            <span id="valWaveMix" class="ctrl-val">Kreuzsee 42%</span>
+          </div>
+          <input id="sliderWaveMix" type="range" min="0" max="100" step="2" value="42" />
+          <div class="ctrl-sub">
+            <span>0% Quersee (Roll)</span>
+            <span>100% Gegensee (Pitch)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderFill">Flüssigkeits-Volumen im Glas</label>
+            <span id="valFill" class="ctrl-val">180 ml</span>
+          </div>
+          <input id="sliderFill" type="range" min="0" max="400" step="5" value="180" />
+          <div class="ctrl-sub">
+            <span>0 ml (leer)</span>
+            <span>180 ml (Wein)</span>
+            <span>400 ml (max)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="selectLiquid">Getränk / Viskosität</label>
+          </div>
+          <select id="selectLiquid" class="hud-select">
+            <option value="white_wine">Weißwein (Riesling · Goldgelb)</option>
+            <option value="red_wine">Rotwein (Bordeaux · Rubinrot)</option>
+            <option value="water">Seewasser / Testwasser (Blau)</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <!-- Gruppe 2: Pendel-Physik, Drehpunkt & Ballast -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">⚖️ Pendel-Physik &amp; Ballast</span>
+        <span class="summary-right">
+          <span id="sumPivot" class="ctrl-val">160 mm</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderPivot">Drehpunkthöhe (z_Pivot)</label>
+            <span id="valPivot" class="ctrl-val">160 mm</span>
+          </div>
+          <input id="sliderPivot" type="range" min="30" max="195" step="1" value="160" />
+          <div class="ctrl-sub">
+            <span>30 mm (Stiel unten)</span>
+            <span>195 mm (Kelch oben)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderBallast">Ballastgewicht unter Glasfuß</label>
+            <span id="valBallast" class="ctrl-val">300 g</span>
+          </div>
+          <input id="sliderBallast" type="range" min="0" max="600" step="10" value="300" />
+          <div class="ctrl-sub">
+            <span>0 g (ohne Ballast)</span>
+            <span>600 g (Stahl/Blei)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderStopAngle">Max. Schwenkwinkel (Anschlag)</label>
+            <span id="valStopAngle" class="ctrl-val">±40°</span>
+          </div>
+          <input id="sliderStopAngle" type="range" min="24" max="52" step="1" value="40" />
+          <div class="ctrl-sub">
+            <span>±24° (eng)</span>
+            <span>±52° (Hochsee)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderDamping">Lager-Dämpfung / Reibung</label>
+            <span id="valDamping" class="ctrl-val">1.0×</span>
+          </div>
+          <input id="sliderDamping" type="range" min="0.3" max="4.0" step="0.1" value="1.0" />
+          <div class="ctrl-sub">
+            <span>0.3× (Keramiklager)</span>
+            <span>4.0× (gedämpft)</span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- NEU: Eigener Panelblock für Außenrahmen, Fußbreite & 2 Bauch-Kurvenregler -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">🏛️ Rahmen, Fuß &amp; Bauch-Kurve</span>
+        <span class="summary-right">
+          <span id="sumFrameClear" class="ctrl-val">+14 mm</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <label class="check-row" title="Weitet Bauch-Kurve &amp; Ständerhöhe automatisch so weit auf, dass das Pendel beim Ausschwingen nie den Rahmen berührt">
+          <span style="font-weight: 600; color: #e2e8f0;">Dynamische Rahmen-Anpassung</span>
+          <input id="chkAutoFrame" type="checkbox" checked />
+        </label>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderFootWidth">Fuß- / Sockelbreite</label>
+            <span id="valFootWidth" class="ctrl-val">Ø 225 mm</span>
+          </div>
+          <input id="sliderFootWidth" type="range" min="0.65" max="1.85" step="0.02" value="1.15" />
+          <div class="ctrl-sub">
+            <span>Schmal (0.65×)</span>
+            <span>Breiter Standfuß (1.85×)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderBellyUpper">Träger-Bauch Oben (Curve 1)</label>
+            <span id="valBellyUpper" class="ctrl-val">+44 mm</span>
+          </div>
+          <input id="sliderBellyUpper" type="range" min="-25" max="140" step="1" value="44" />
+          <div class="ctrl-sub">
+            <span>-25 mm (tailliert)</span>
+            <span>+140 mm (weit nach außen)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderBellyLower">Träger-Bauch Unten (Curve 2 · Pendel)</label>
+            <span id="valBellyLower" class="ctrl-val">+72 mm</span>
+          </div>
+          <input id="sliderBellyLower" type="range" min="-25" max="155" step="1" value="72" />
+          <div class="ctrl-sub">
+            <span>-25 mm (eng/Kollision!)</span>
+            <span>+155 mm (großer Bauch)</span>
+          </div>
+        </div>
+
+        <div class="metric-box">
+          <span class="m-label">Seitlicher Rahmen-Freiraum (Vollausschlag)</span>
+          <span id="valFrameClearance" class="m-val c-emerald">+14.5 mm frei (bis ±40°)</span>
+        </div>
+      </div>
+    </details>
+
+    <!-- Gruppe 3: 3D-Achsen-Stretching & CAD-Maße -->
+    <details class="hud-block">
+      <summary>
+        <span class="summary-left">📐 Achsen-Stretching &amp; Lager</span>
+        <span class="summary-right">
+          <span id="sumStretch" class="ctrl-val">1.00×</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderStretchX">X-Stretch (Roll-Ringbreite)</label>
+            <span id="valStretchX" class="ctrl-val">1.00×</span>
+          </div>
+          <input id="sliderStretchX" type="range" min="0.82" max="1.45" step="0.01" value="1.00" />
+          <div class="ctrl-sub">
+            <span>Kompakt (0.82×)</span>
+            <span>Breit / Träge (1.45×)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderStretchZ">Z-Stretch (Pitch-Ringtiefe)</label>
+            <span id="valStretchZ" class="ctrl-val">1.00×</span>
+          </div>
+          <input id="sliderStretchZ" type="range" min="0.82" max="1.45" step="0.01" value="1.00" />
+          <div class="ctrl-sub">
+            <span>Oval schmal (0.82×)</span>
+            <span>Tief gestreckt (1.45×)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderStretchY">Y-Stretch (Pendelkorb-Tiefe)</label>
+            <span id="valStretchY" class="ctrl-val">1.00×</span>
+          </div>
+          <input id="sliderStretchY" type="range" min="0.80" max="1.38" step="0.01" value="1.00" />
+          <div class="ctrl-sub">
+            <span>Kurz (0.80×)</span>
+            <span>Tiefes Pendel (1.38×)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderStandScale">Ständer-Höhe (Bodenfreiheit)</label>
+            <span id="valStandScale" class="ctrl-val">1.05×</span>
+          </div>
+          <input id="sliderStandScale" type="range" min="0.72" max="1.40" step="0.01" value="1.05" />
+          <div class="ctrl-sub">
+            <span>0.72× (schlägt unten an!)</span>
+            <span>1.40× (viel Luft)</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="sliderWall">Ring-Wandstärke (3D-Druck)</label>
+            <span id="valWall" class="ctrl-val">8.5 mm</span>
+          </div>
+          <input id="sliderWall" type="range" min="6.0" max="13.5" step="0.5" value="8.5" />
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label class="ctrl-label" for="selectBearing">Press-Fit Kugellager (4× Normteil)</label>
+          </div>
+          <select id="selectBearing" class="hud-select">
+            <option value="608ZZ">608ZZ (8×22×7 mm · Skate-Standard ~0,35€)</option>
+            <option value="625ZZ">625ZZ (5×16×5 mm · Maker-Kompakt ~0,40€)</option>
+            <option value="6700ZZ">6700ZZ (10×15×4 mm · Dünnring ~0,55€)</option>
+          </select>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- RECHTE SCHWEBENDE SEMI-TRANSPARENTE TELEMETRIE- & CAD-SPALTE -->
+  <aside class="side-dock right">
+    <!-- Gruppe 4: Echtzeit-Stabilität & Pendel-Telemetrie -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">📊 Telemetrie &amp; Stabilität</span>
+        <span class="summary-right">
+          <span id="statusBadge" class="status-pill status-stable">STABIL</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="metric-grid">
+          <div class="metric-box span-2">
+            <span class="m-label">Berechnete Seegangs-Grenze</span>
+            <span id="valLimit" class="m-val c-emerald">Stabil bis Bft 8 (±28.5° Roll)</span>
+            <span id="valLimitSub" class="m-sub">Sicherer Pendelweg ohne Ring- oder Bodenanschlag</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Schwerpunkt z_CoM</span>
+            <span id="valCom" class="m-val">62.4 mm</span>
+            <span class="m-sub">über Glasfuß (z = 0)</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Pendel-Hebelarm d</span>
+            <span id="valLever" class="m-val c-emerald">+97.6 mm</span>
+            <span class="m-sub">z_Pivot_eff − z_CoM</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Pendelmasse / Rückstellm.</span>
+            <span id="valMassTorque" class="m-val">738 g · 182 Nmm</span>
+            <span class="m-sub">Drehmoment bei 15°</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Eigenperiode Roll / Pitch</span>
+            <span id="valPeriods" class="m-val">0.84s / 0.91s</span>
+            <span class="m-sub">T₀ (X- vs. Z-Stretch)</span>
+          </div>
+
+          <div class="metric-box span-2">
+            <span class="m-label">Aktuelle Glas-Abweichung (Welt-Lot / Scheinlot)</span>
+            <span id="valLiveTilt" class="m-val c-cyan">1.4° Welt · 0.6° Scheinlot</span>
+            <span id="valDeckTiltSub" class="m-sub">Schiffsdeck aktuell: Roll +0.0° · Pitch +0.0°</span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Gruppe 5: Berechnete 3D-Flüssigkeitsoberfläche -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">🍷 Flüssigkeits-Oberfläche</span>
+        <span class="summary-right">
+          <span id="sumSurfaceArea" class="ctrl-val">48.2 cm²</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="metric-grid">
+          <div class="metric-box">
+            <span class="m-label">Freie Oberfläche</span>
+            <span id="valSurfArea" class="m-val c-cyan">48.2 cm²</span>
+            <span class="m-sub">3D-Ellipsenschnitt im Kelch</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Oberflächen-Neigung</span>
+            <span id="valSurfTilt" class="m-val">0.5°</span>
+            <span class="m-sub">relativ zur Glasachse</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Min. Freibord (Rand)</span>
+            <span id="valFreeboard" class="m-val c-emerald">46.5 mm</span>
+            <span class="m-sub">Abstand bis Überschwappen</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">Volumen im Kelch</span>
+            <span id="valRetainedVol" class="m-val">180 / 180 ml</span>
+            <span class="m-sub">Max. Randvoll: 438 ml</span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Gruppe 6: 3D-Druckbarkeit (>=30% Druckbett-Auflage) & STL-Download -->
+    <details class="hud-block" open>
+      <summary>
+        <span class="summary-left">🖨️ 3D-Druck (≥30% Bett), STL &amp; STEP</span>
+        <span class="summary-right">
+          <span class="status-pill status-stable">✓ STÜTZFREI</span>
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div id="bearingBomInfo" class="m-sub" style="color: #cbd5e1;">
+          Normteile: 4× 608ZZ (Press-Fit Bohrung Ø 22.16 mm, Zapfen Ø 7.94 mm)
+        </div>
+        <div id="printPartsList" class="print-part-list"></div>
+        <button id="btnExportAllStl" class="stl-btn full" type="button">
+          ⬇ Komplettes 3D-Druckbett als .STL exportieren
+        </button>
+        <button id="btnExportAllStep" class="stl-btn full step" type="button">
+          ⬇ Komplettes STEP-Paket (.stp, ohne Lager) exportieren
+        </button>
+      </div>
+    </details>
+
+    <!-- Gruppe 7: Kamera-Orbit & Darstellung -->
+    <details class="hud-block">
+      <summary>
+        <span class="summary-left">🎥 Kamera-Orbit &amp; Optik</span>
+        <span class="summary-right">
+          <span class="chevron">▼</span>
+        </span>
+      </summary>
+      <div class="block-body">
+        <div class="btn-grid-3">
+          <button class="mini-btn" data-cam="iso" type="button">3D Orbit</button>
+          <button class="mini-btn" data-cam="front" type="button">Front (Roll)</button>
+          <button class="mini-btn" data-cam="side" type="button">Seite (Pitch)</button>
+          <button class="mini-btn" data-cam="top" type="button">Draufsicht</button>
+          <button class="mini-btn" data-cam="printbed" type="button">Druckbett</button>
+          <button id="btnTogglePause" class="mini-btn" type="button">⏸ Pause</button>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="selectCamFrame">Kamera-Bezugssystem</label>
+          <select id="selectCamFrame" class="hud-select">
+            <option value="world">Welt-Horizont (Schiffsdeck rollt &amp; stampft)</option>
+            <option value="deck">Mitfahrend auf Schiffsdeck (Kardan arbeitet)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="selectTheme">3D-Druck Filament-Optik</label>
+          <select id="selectTheme" class="hud-select">
+            <option value="petg_slate">PETG Anthrazit &amp; Carbon-Silber</option>
+            <option value="nautical_teak">Holz-PLA Nussbaum &amp; Matt-Titan</option>
+            <option value="proto_orange">Prototyp-PETG Signalorange</option>
+          </select>
+        </div>
+
+        <label class="check-row">
+          <span>Schwerpunkt (CoM) &amp; Scheinlot-Pfeil zeigen</span>
+          <input id="chkVectors" type="checkbox" checked />
+        </label>
+
+        <label class="check-row">
+          <span>CAD-Drahtgitter (Wireframe)</span>
+          <input id="chkWireframe" type="checkbox" />
+        </label>
+      </div>
+    </details>
+  </aside>
+
+  <!-- Dynamisches Warnbanner in der Szenenmitte bei Kippen / Überschwappen / Bodenanschlag -->
+  <div id="centerAlert" class="center-alert hidden"></div>
+
+  <!-- Dezenter Kamera-Steuerungshinweis -->
+  <div class="orbit-hint">
+    🖱️ Links ziehen: 360° Kamera-Orbit · Rechts ziehen: Verschieben · Mausrad: Zoom
+  </div>
+
+  <!-- Offline-fähige klassische Skripte (funktionieren direkt per file:// aus dem ZIP-Archiv!) -->
+  <script src="vendor/three.min.js?v=4.0"></script>
+  <script src="vendor/OrbitControls.js?v=4.0"></script>
+  <script src="vendor/STLExporter.js?v=4.0"></script>
+  <script src="js/config.js?v=4.0"></script>
+  <script src="js/liquidSolver.js?v=4.0"></script>
+  <script src="js/cadBuilder.js?v=4.0"></script>
+  <script src="js/stepExporter.js?v=4.0"></script>
+  <script src="js/physicsEngine.js?v=4.0"></script>
+  <script src="js/scene3d.js?v=4.0"></script>
+  <script src="js/app.js?v=4.0"></script>
+</body>
+</html>
