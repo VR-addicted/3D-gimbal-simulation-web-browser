@@ -54,46 +54,47 @@ html, body {
   height: 100%;
 }
 
-/* Obere schwebende Glass-Leiste */
+/* Obere schwebende Glass-Leiste dynamisch zwischen linker (326px) & rechter (336px) Seitenleiste */
 .top-hud {
   position: fixed;
   top: 10px;
-  left: 14px;
-  right: 14px;
+  left: 352px;
+  right: 362px;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
+  justify-content: center;
+  gap: 6px 10px;
+  padding: 6px 12px;
   background: rgba(15, 23, 42, 0.62);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-glass);
-  border-radius: 14px;
+  border-radius: 13px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
 }
 
 .brand-block {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand-icon {
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
 }
 
 .brand-title {
-  font-size: 0.98rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  white-space: nowrap;
 }
 
 .badge-pill {
@@ -259,7 +260,7 @@ select.top-select {
 /* Schwebende Seiten-Spalten links & rechts direkt neben dem 3D-Modell */
 .side-dock {
   position: fixed;
-  top: 72px;
+  top: 10px;
   bottom: 12px;
   width: 326px;
   z-index: 15;
@@ -710,10 +711,14 @@ select.hud-select:focus {
   display: inline-block;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1200px) {
+  .top-hud {
+    left: 14px;
+    right: 14px;
+  }
   .side-dock {
     width: 275px;
-    top: 108px;
+    top: 96px;
   }
   .side-dock.right {
     width: 280px;

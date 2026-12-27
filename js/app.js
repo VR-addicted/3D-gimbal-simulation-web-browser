@@ -35,7 +35,6 @@
 
       sliderBft: document.getElementById("sliderBft"),
       sliderWaveMix: document.getElementById("sliderWaveMix"),
-      selectGlassTop: document.getElementById("selectGlassTop"),
       selectGlass: document.getElementById("selectGlass"),
       sliderFill: document.getElementById("sliderFill"),
       subFillMid: document.getElementById("subFillMid"),
@@ -119,7 +118,6 @@
       const maxFill = gProf.maxFillMl || 400;
 
       if (el.selectGlass) el.selectGlass.value = params.glassType;
-      if (el.selectGlassTop) el.selectGlassTop.value = params.glassType;
 
       el.sliderFill.max = maxFill;
       if (params.fillMl > maxFill) {
@@ -397,11 +395,6 @@
 
     if (el.selectGlass) {
       el.selectGlass.addEventListener("change", function (e) {
-        handleGlassChange(e.target.value);
-      });
-    }
-    if (el.selectGlassTop) {
-      el.selectGlassTop.addEventListener("change", function (e) {
         handleGlassChange(e.target.value);
       });
     }

@@ -11,18 +11,13 @@
   <!-- Vollbild 3D-WebGL Bühne mit freiem Kamera-Orbit -->
   <div id="viewport3d" aria-label="Interaktive 3D Kardan-Simulation"></div>
 
-  <!-- Schwebende Kopfzeile: Titel, Schnell-Presets & Ansichtsmodus -->
+  <!-- Schwebende kompakte Kopfzeile dynamisch zwischen linker & rechter Seitenleiste -->
   <header class="top-hud">
     <div class="brand-block">
       <img src="assets/gimbal-icon.svg" alt="Kardan Icon" class="brand-icon" />
-      <div>
-        <div class="brand-title">
-          3D Kardan-Glashalter · Hochsee &amp; CAD-Simulator
-          <span id="badgeBearingTop" class="badge-pill">4× 608ZZ Press-Fit</span>
-        </div>
-        <div class="brand-sub">
-          3 CAD-Designs (inkl. Einarm C-Clip &amp; Sandbasis) · 5 Gläser · ≥30% Druckbettauflage · STL &amp; STEP
-        </div>
+      <div class="brand-title">
+        3D Kardan-Simulator
+        <span id="badgeBearingTop" class="badge-pill">4× 608ZZ Press-Fit</span>
       </div>
     </div>
 
@@ -40,28 +35,19 @@
         </button>
       </div>
 
-      <!-- Schnell-Dropdown für 5 verschiedene Gläser direkt in der Top-Leiste -->
-      <select id="selectGlassTop" class="hud-select top-select" aria-label="Glasform auswählen" title="Glasform wechseln (Stielgläser &amp; schwere Tumbler)">
-        <option value="wine_goblet">🍷 Weinglas (435 ml)</option>
-        <option value="champagne_flute">🥂 Sektglas (240 ml)</option>
-        <option value="whiskey_tumbler">🥃 Whiskey-Glas (320 ml)</option>
-        <option value="lemonade_highball">🍋 Limo-Glas (420 ml)</option>
-        <option value="cocktail_martini">🍸 Cocktailglas (250 ml)</option>
-      </select>
-
       <span class="divider-v"></span>
 
       <button id="btnPresetBad" class="preset-chip bad" type="button" title="Drehpunkt tief am Stiel ohne Ballast (wie im fehlerhaften KI-Bild)">
         <span class="dot" style="background: var(--rose);"></span>
-        KI-Bild (Fehlkonstruktion)
+        KI-Bild (Fehler)
       </button>
       <button id="btnPresetGood" class="preset-chip good active" type="button" title="Drehpunkt auf Flüssigkeitshöhe + 300g Ballast unter Glasfuß">
         <span class="dot" style="background: var(--emerald);"></span>
-        3D-Druck V2 (Seetauglich)
+        3D-Druck V2
       </button>
-      <button id="btnPresetStorm" class="preset-chip storm" type="button" title="Bft 8 Sturmtest mit randvollen 400 ml und gestrecktem Kardan">
+      <button id="btnPresetStorm" class="preset-chip storm" type="button" title="Bft 8 Sturmtest mit randvollem Glas und gestrecktem Kardan">
         <span class="dot" style="background: var(--cyan);"></span>
-        Sturm-Test (400 ml)
+        Sturm-Test
       </button>
 
       <span class="divider-v"></span>
@@ -73,10 +59,10 @@
       </div>
 
       <button id="btnImpulse" class="action-btn warn" type="button" title="Wellen-Schlag / Glas manuell anstoßen">
-        ⚡ Wellen-Stoß
+        ⚡ Stoß
       </button>
       <button id="btnReset" class="action-btn" type="button" title="Glas wieder aufrichten und frisch befüllen">
-        ↺ Reset &amp; Füllen
+        ↺ Reset
       </button>
     </div>
   </header>
