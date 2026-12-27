@@ -4,7 +4,7 @@
 
 🚀 **Live Web App:** [**https://3d-gimbal.netlify.app/**](https://3d-gimbal.netlify.app/) — **Try it live directly in your browser!** No installation, account, or backend required.
 
-An interactive **real-time 3D web simulation (Three.js)** of a **2-axis gimbaled wine glass holder** for rough seas — featuring volume-conserving 3D liquid sloshing physics (0–400 ml), X/Y/Z axis stretching, press-fit standard ball bearings (`608ZZ`, `625ZZ`, `6700ZZ`), print-bed contact area checks (`>= 30%`), and direct **1:1 mm `.STL` & `.STP` (STEP) CAD export** for 3D printing.
+An interactive **real-time 3D web simulation (Three.js)** of a **2-axis gimbaled drink & wine glass holder** for rough seas — featuring **3 switchable 3D-printable CAD designs** (including a **Single-Arm C-Clip** cantilever model with dual-bearing hub, truss-ribbed arm, 10° twist-lock caps, and sand-fillable counterweight base), **5 selectable glasses** (Wine Goblet, Champagne Flute, Whiskey Tumbler, Lemonade Highball, Cocktail Martini), volume-conserving 3D liquid sloshing physics, press-fit standard ball bearings (`608ZZ`, `625ZZ`, `6700ZZ`), print-bed contact area checks (`>= 30%`), and direct **1:1 mm `.STL` & `.STP` (STEP) CAD export** for 3D printing.
 
 ---
 
@@ -41,9 +41,12 @@ No Node.js, no bundler, no build step, and no backend server are required:
   - **Seaworthy V2**: Pivot aligned near liquid height (`160 mm`) + bottom ballast (`300 g`) → positive restoring lever arm `d`, keeping the glass steady in the apparent vertical even in rough seas.
 - **Exact 3D Liquid Surface Solver (0–400 ml)**:
   - Volume-conserving 3D plane intersection inside the glass bowl, 1st Bessel sloshing mode, capillary waves, free-surface area (`cm²`), freeboard to rim (`mm`), 3D splash droplets, and free-surface center-of-mass shift.
-- **Two Switchable, Watertight (2-Manifold) 3D Designs**:
+- **5 Selectable Glass Profiles & Matching Drinks**:
+  - Switch live via dropdown between **Wine Goblet (`435 ml`)**, **Champagne Flute (`240 ml`)**, **Whiskey Rocks Tumbler (`320 ml`, heavy crystal ice-base)**, **Lemonade Highball (`420 ml`)**, and **Cocktail / Martini Coupe (`250 ml`)**.
+- **Three Switchable, Watertight (2-Manifold) 3D Designs**:
   - **`Nautic-Kompass`**: Turned walnut/stainless base, curved U-gimbal yoke, 360° bearing housings with turned brass/steel end caps, dual-tone compass ring, curved lyra pendulum arms, and turned brass plumb weight.
   - **`Maker-CAD`**: Functional 3D-printable geometry with flat print-bed rings, pillow-block bearing seats, A-frame bearing towers, and exposed press-fit ball bearings.
+  - **`Einarm C-Clip` (Single-Arm Cantilever)**: Truss-ribbed single cantilever arm with stability pockets, **dual-bearing cantilever hub** (1 inner + 1 outer pressed-in bearing for horizontal bending stiffness), **10° twist-lock bearing caps**, open outer C-ring + shortened inner pendulum C-ring for unobstructed glass removal, screwless rivet-nub flange, and a **hollow sand-fillable base with twist-lock bayonet lid**.
 - **3D-Printing & CAD Export (1:1 Millimeters)**:
   - All printable parts are designed support-free with `>= 30%` flat bed contact area.
   - Compatible with standard press-fit bearings (`4× 608ZZ`, `625ZZ`, or `6700ZZ`).

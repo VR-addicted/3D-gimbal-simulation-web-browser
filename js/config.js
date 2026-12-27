@@ -1,5 +1,5 @@
 /**
- * KardanGlasSimulator3d - Konfiguration, Normteile (Kugellager) & Seegangstabelle
+ * KardanGlasSimulator3d - Konfiguration, Normteile (Kugellager), 5 Gläser-Katalog & Seegangstabelle
  * Komplett offline-fähig (kein ES-Module-Serverzwang für file://).
  */
 (function (global) {
@@ -66,11 +66,11 @@
     }
   };
 
-  // Getränke-Optik & Dichte
+  // Getränke-Optik & Dichte (passend zu Wein, Sekt, Whiskey, Limonade & Cocktails)
   const LIQUID_TYPES = {
     white_wine: {
       id: "white_wine",
-      label: "Weißwein (Riesling)",
+      label: "Weißwein (Riesling · Goldgelb)",
       bodyColor: 0xeab308,
       surfaceColor: 0xfef08a,
       emissive: 0x422006,
@@ -78,9 +78,19 @@
       densityGPerMl: 0.995,
       viscosityDamp: 2.6
     },
+    champagne: {
+      id: "champagne",
+      label: "Sekt / Champagner (Hellgold · Brut)",
+      bodyColor: 0xfacc15,
+      surfaceColor: 0xfef9c3,
+      emissive: 0x3f2b05,
+      opacity: 0.76,
+      densityGPerMl: 0.992,
+      viscosityDamp: 2.3
+    },
     red_wine: {
       id: "red_wine",
-      label: "Rotwein (Bordeaux)",
+      label: "Rotwein (Bordeaux · Rubinrot)",
       bodyColor: 0x881337,
       surfaceColor: 0xbe123c,
       emissive: 0x2a0410,
@@ -88,9 +98,49 @@
       densityGPerMl: 0.998,
       viscosityDamp: 2.8
     },
+    whiskey: {
+      id: "whiskey",
+      label: "Whiskey (Single Malt · Bernstein)",
+      bodyColor: 0xb45309,
+      surfaceColor: 0xf59e0b,
+      emissive: 0x451a03,
+      opacity: 0.88,
+      densityGPerMl: 0.945,
+      viscosityDamp: 3.1
+    },
+    lemonade: {
+      id: "lemonade",
+      label: "Citrus-Limonade (Frisch · Limette)",
+      bodyColor: 0xd9f99d,
+      surfaceColor: 0xfef08a,
+      emissive: 0x365314,
+      opacity: 0.75,
+      densityGPerMl: 1.035,
+      viscosityDamp: 2.5
+    },
+    cocktail_blue: {
+      id: "cocktail_blue",
+      label: "Blue Lagoon Cocktail (Curaçao-Türkis)",
+      bodyColor: 0x0284c7,
+      surfaceColor: 0x38bdf8,
+      emissive: 0x082f49,
+      opacity: 0.84,
+      densityGPerMl: 1.020,
+      viscosityDamp: 2.8
+    },
+    cocktail_cosmo: {
+      id: "cocktail_cosmo",
+      label: "Cosmopolitan Cocktail (Cranberry-Pink)",
+      bodyColor: 0xe11d48,
+      surfaceColor: 0xfb7185,
+      emissive: 0x4c0519,
+      opacity: 0.85,
+      densityGPerMl: 1.012,
+      viscosityDamp: 2.7
+    },
     water: {
       id: "water",
-      label: "Wasser (Testlauf)",
+      label: "Seewasser / Testlauf (Klarblau)",
       bodyColor: 0x0ea5e9,
       surfaceColor: 0x7dd3fc,
       emissive: 0x082f49,
@@ -134,26 +184,125 @@
     }
   };
 
-  // Weinglas-Konstanten (Großes 435-ml-Kelchglas, Gesamthöhe 225 mm)
-  const GLASS_SPEC = {
-    totalHeightMm: 225,
-    footRadiusMm: 37.0,
-    footThicknessMm: 4.5,
-    stemRadiusMm: 4.2,
-    bowlBaseYMm: 96.0,       // Beginn Innenkelch
-    bowlRimYMm: 225.0,       // Glasrand oben
-    wallThicknessMm: 1.4,
-    massG: 165,              // Leermasse 435ml Kristall-Weinglas
-    zComEmptyMm: 115.0,      // Schwerpunkt des leeren Glases über Fuß (z=0)
-    targetMaxCapacityMl: 438 // Randvoll-Volumen (> 400 ml Regler-Maximum)
+  // Katalog aus 5 auswählbaren Gläsern (Stielgläser & schwere Tumbler/Highballs)
+  const GLASS_CATALOG = {
+    wine_goblet: {
+      id: "wine_goblet",
+      label: "🍷 Weinglas / Bordeaux-Kelch (435 ml)",
+      shortLabel: "🍷 Weinglas (435 ml)",
+      shapeType: "wine",
+      hasStem: true,
+      totalHeightMm: 225,
+      footRadiusMm: 37.0,
+      footThicknessMm: 4.5,
+      stemRadiusMm: 4.2,
+      bowlBaseYMm: 96.0,
+      bowlRimYMm: 225.0,
+      wallThicknessMm: 1.4,
+      massG: 165,
+      zComEmptyMm: 115.0,
+      targetMaxCapacityMl: 438,
+      maxFillMl: 400,
+      defaultFillMl: 180,
+      recommendedPivotMm: 160,
+      recommendedLiquid: "white_wine"
+    },
+    champagne_flute: {
+      id: "champagne_flute",
+      label: "🥂 Sektglas / Champagner-Flöte (240 ml)",
+      shortLabel: "🥂 Sektglas (240 ml)",
+      shapeType: "flute",
+      hasStem: true,
+      totalHeightMm: 232,
+      footRadiusMm: 34.5,
+      footThicknessMm: 4.2,
+      stemRadiusMm: 3.8,
+      bowlBaseYMm: 96.0,
+      bowlRimYMm: 232.0,
+      wallThicknessMm: 1.35,
+      massG: 142,
+      zComEmptyMm: 118.0,
+      targetMaxCapacityMl: 245,
+      maxFillMl: 220,
+      defaultFillMl: 135,
+      recommendedPivotMm: 162,
+      recommendedLiquid: "champagne"
+    },
+    whiskey_tumbler: {
+      id: "whiskey_tumbler",
+      label: "🥃 Whiskey-Tumbler / Eisboden (320 ml)",
+      shortLabel: "🥃 Whiskey-Glas (320 ml)",
+      shapeType: "whiskey",
+      hasStem: false,
+      totalHeightMm: 102,
+      footRadiusMm: 37.2,
+      footThicknessMm: 16.0,
+      stemRadiusMm: 37.2,
+      bowlBaseYMm: 16.0,
+      bowlRimYMm: 102.0,
+      wallThicknessMm: 2.8,
+      massG: 295,
+      zComEmptyMm: 34.0,
+      targetMaxCapacityMl: 340,
+      maxFillMl: 300,
+      defaultFillMl: 120,
+      recommendedPivotMm: 115,
+      recommendedLiquid: "whiskey"
+    },
+    lemonade_highball: {
+      id: "lemonade_highball",
+      label: "🍋 Limonadenglas / Highball (420 ml)",
+      shortLabel: "🍋 Limo-Glas (420 ml)",
+      shapeType: "highball",
+      hasStem: false,
+      totalHeightMm: 158,
+      footRadiusMm: 31.0,
+      footThicknessMm: 11.5,
+      stemRadiusMm: 31.0,
+      bowlBaseYMm: 11.5,
+      bowlRimYMm: 158.0,
+      wallThicknessMm: 2.2,
+      massG: 235,
+      zComEmptyMm: 62.0,
+      targetMaxCapacityMl: 438,
+      maxFillMl: 400,
+      defaultFillMl: 250,
+      recommendedPivotMm: 142,
+      recommendedLiquid: "lemonade"
+    },
+    cocktail_martini: {
+      id: "cocktail_martini",
+      label: "🍸 Cocktailglas / Martini-Coupe (250 ml)",
+      shortLabel: "🍸 Cocktailglas (250 ml)",
+      shapeType: "cocktail",
+      hasStem: true,
+      totalHeightMm: 184,
+      footRadiusMm: 38.0,
+      footThicknessMm: 4.5,
+      stemRadiusMm: 4.2,
+      bowlBaseYMm: 104.0,
+      bowlRimYMm: 184.0,
+      wallThicknessMm: 1.5,
+      massG: 158,
+      zComEmptyMm: 118.0,
+      targetMaxCapacityMl: 258,
+      maxFillMl: 225,
+      defaultFillMl: 135,
+      recommendedPivotMm: 158,
+      recommendedLiquid: "cocktail_blue"
+    }
   };
+
+  // Aktives Glas-Spezifikationsobjekt (wird bei Glaswechsel in-place aktualisiert)
+  const GLASS_SPEC = Object.assign({}, GLASS_CATALOG.wine_goblet);
 
   // Standard-Parameter der Simulation
   const DEFAULT_PARAMS = {
-    // Seegang & Flüssigkeit
+    // Glas, Seegang & Flüssigkeit
+    glassType: "wine_goblet",
     bft: 4,
     waveMix: 0.42,           // 0 = nur Roll (Quersee), 0.42 = Kreuzsee (Roll+Pitch), 1 = nur Pitch
-    fillMl: 180,             // 0 .. 400 ml
+    fillMl: 180,             // 0 .. SPEC.maxFillMl
     liquidType: "white_wine",
 
     // Pendel-Physik & Geometrie
@@ -170,14 +319,14 @@
     wallThicknessMm: 8.5,    // Ring-Wandstärke für 3D-Druck (6 .. 14 mm)
     bearingType: "608ZZ",    // Press-Fit Kugellager-Typ
 
-    // NEU: Außenrahmen, Fußbreite & 2 Bauch-Kurvenregler für die Außenträger-Stangen
+    // Außenrahmen, Fußbreite & 2 Bauch-Kurvenregler für die Außenträger-Stangen
     autoAdaptFrame: true,    // Passt Außenrahmen-Bauch & Höhe dynamisch an den Pendel-Schwenkkreis an
     footWidthScale: 1.18,    // Breite des Standfußes / Sockels (0.65 .. 1.85)
     bellyUpperMm: 44,        // Curve-Regler 1: Oberer Bauch nach außen (-25 .. +135 mm)
     bellyLowerMm: 72,        // Curve-Regler 2: Unterer Bauch im Pendel-Schwenkbereich (-25 .. +150 mm)
 
     // Ansicht & Hilfen
-    designStyle: "nautic",   // "maker" (3D-Druck Funktional) | "nautic" (Schiffskompass Edel-Design)
+    designStyle: "nautic",   // "nautic" | "maker" | "single_arm" (Einarm C-Clip mit Doppel-Lager & Sandbasis)
     viewMode: "sim",         // "sim" | "exploded" | "printbed"
     cameraFrame: "world",    // "world" | "deck"
     materialTheme: "petg_slate",
@@ -224,7 +373,7 @@
       viewMode: "sim"
     },
     storm_400: {
-      name: "Hochsee-Sturm (400 ml Volltest)",
+      name: "Hochsee-Sturm (Volltest)",
       bft: 8,
       waveMix: 0.48,
       fillMl: 400,
@@ -250,6 +399,7 @@
     BEARING_CATALOG: BEARING_CATALOG,
     LIQUID_TYPES: LIQUID_TYPES,
     MATERIAL_THEMES: MATERIAL_THEMES,
+    GLASS_CATALOG: GLASS_CATALOG,
     GLASS_SPEC: GLASS_SPEC,
     DEFAULT_PARAMS: DEFAULT_PARAMS,
     PRESETS: PRESETS

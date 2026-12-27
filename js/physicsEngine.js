@@ -171,7 +171,12 @@
       let maxStableBft = -1;
       if (leverMm > 6 && bottomClearanceStraightMm > 4 && effectiveFreeAngleDeg > 8) {
         const leverFactor = Math.min(1.0, leverMm / 68.0);
-        const fillPenaltyDeg = params.fillMl > 310 ? ((params.fillMl - 310) / 90) * 7.5 : 0;
+        const maxSliderMl = SPEC.maxFillMl || 400;
+        const threshMl = maxSliderMl * 0.78;
+        const fillPenaltyDeg =
+          params.fillMl > threshMl
+            ? ((params.fillMl - threshMl) / Math.max(20, maxSliderMl - threshMl)) * 7.5
+            : 0;
 
         for (let i = 0; i < CFG.BEAUFORT_DATA.length; i++) {
           const sea = CFG.BEAUFORT_DATA[i];
@@ -431,16 +436,16 @@
           hitStopNow = true;
         }
 
-        // Seitliche Kollisionsprüfung des unteren Pendels (Fußschale & Ballast) gegen die geschwungenen Außenträger!
-        if (cadData.evalArmInnerX && Math.abs(state.phi2) > 0.03) {
+        // Seitliche Kollisionsprüfung des unteren Pendels gegen die geschwungenen Außenträger (beim Einarm nur auf der -X-Seite: phi2 < 0!)
+        const swingsTowardArm = cadData.isSingleArm ? state.phi2 < -0.03 : Math.abs(state.phi2) > 0.03;
+        if (cadData.evalArmInnerX && swingsTowardArm) {
           const dropCup = Math.abs(dims.cupBottomY || dims.footDropMm);
           const zSwingMm = dropCup * Math.abs(Math.sin(state.phi1));
-          // Kollision nur wenn das Pendel in Z noch im Korridor der Außenträger + Fußteller-Radius schwingt
           if (zSwingMm < (dims.cupOuterR || 44) * 0.85 + 9.0) {
             const absPhi2 = Math.abs(state.phi2);
             const sinP2 = Math.sin(absPhi2);
             const cosP2 = Math.cos(absPhi2);
-            const rCup = dims.cupOuterR || 44.2;
+            const rCup = (dims.cupOuterR || 44.2) + (cadData.isSingleArm ? 8.5 : 0.0);
             const xReachCup = dropCup * sinP2 + rCup * cosP2;
             const yDeckCup =
               dims.nominalStandPivotHeightMm - (dropCup * cosP2 * Math.cos(state.phi1) - rCup * sinP2);

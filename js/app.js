@@ -35,7 +35,11 @@
 
       sliderBft: document.getElementById("sliderBft"),
       sliderWaveMix: document.getElementById("sliderWaveMix"),
+      selectGlassTop: document.getElementById("selectGlassTop"),
+      selectGlass: document.getElementById("selectGlass"),
       sliderFill: document.getElementById("sliderFill"),
+      subFillMid: document.getElementById("subFillMid"),
+      subFillMax: document.getElementById("subFillMax"),
       selectLiquid: document.getElementById("selectLiquid"),
 
       sliderPivot: document.getElementById("sliderPivot"),
@@ -100,6 +104,7 @@
       valSurfTilt: document.getElementById("valSurfTilt"),
       valFreeboard: document.getElementById("valFreeboard"),
       valRetainedVol: document.getElementById("valRetainedVol"),
+      valMaxCapSub: document.getElementById("valMaxCapSub"),
 
       bearingBomInfo: document.getElementById("bearingBomInfo"),
       printPartsList: document.getElementById("printPartsList"),
@@ -109,6 +114,23 @@
     };
 
     function syncControlsFromParams() {
+      const gProf =
+        (CFG.GLASS_CATALOG && CFG.GLASS_CATALOG[params.glassType]) || CFG.GLASS_SPEC;
+      const maxFill = gProf.maxFillMl || 400;
+
+      if (el.selectGlass) el.selectGlass.value = params.glassType;
+      if (el.selectGlassTop) el.selectGlassTop.value = params.glassType;
+
+      el.sliderFill.max = maxFill;
+      if (params.fillMl > maxFill) {
+        params.fillMl = maxFill;
+      }
+      if (el.subFillMid) el.subFillMid.textContent = (gProf.defaultFillMl || 150) + " ml (typ.)";
+      if (el.subFillMax) el.subFillMax.textContent = maxFill + " ml (max)";
+      if (el.valMaxCapSub) {
+        el.valMaxCapSub.textContent = "Max. Randvoll: " + Math.round(gProf.targetMaxCapacityMl) + " ml";
+      }
+
       el.sliderBft.value = params.bft;
       el.sliderWaveMix.value = Math.round(params.waveMix * 100);
       el.sliderFill.value = params.fillMl;
@@ -148,21 +170,34 @@
     function updatePrintabilityPanel() {
       const rep = cadData.printReport;
       const b = rep.bearingSpec;
-      el.badgeBearingTop.textContent = "4× " + b.id + " Press-Fit";
-      el.bearingBomInfo.textContent =
-        "Normteile: 4× " +
-        b.id +
-        " (" +
-        b.innerDiaMm +
-        "×" +
-        b.outerDiaMm +
-        "×" +
-        b.widthMm +
-        " mm · Sitz Ø " +
-        b.pressFitBoreMm.toFixed(2) +
-        " mm · " +
-        b.priceHint +
-        ")";
+      el.badgeBearingTop.textContent = rep.bearingCount + "× " + b.id + " Press-Fit";
+      if (rep.designStyle === "single_arm") {
+        el.bearingBomInfo.textContent =
+          "Normteile: 4× " +
+          b.id +
+          " (2× Doppelnabe innen+außen + 2× C-Ring · 10°-Twist-Kappen) · Sandbasis: ~" +
+          rep.sandChamberVolumeMl +
+          " ml (~" +
+          rep.sandChamberMassG +
+          " g Sand)";
+      } else {
+        el.bearingBomInfo.textContent =
+          "Normteile: " +
+          rep.bearingCount +
+          "× " +
+          b.id +
+          " (" +
+          b.innerDiaMm +
+          "×" +
+          b.outerDiaMm +
+          "×" +
+          b.widthMm +
+          " mm · Sitz Ø " +
+          b.pressFitBoreMm.toFixed(2) +
+          " mm · " +
+          b.priceHint +
+          ")";
+      }
 
       el.printPartsList.innerHTML = "";
       rep.parts.forEach(function (part) {
@@ -236,7 +271,18 @@
     function applyPreset(presetKey, btnEl) {
       const p = CFG.PRESETS[presetKey];
       if (!p) return;
+      const gProf =
+        (CFG.GLASS_CATALOG && CFG.GLASS_CATALOG[params.glassType]) || CFG.GLASS_SPEC;
+      const maxFill = gProf.maxFillMl || 400;
       Object.assign(params, p);
+      if (presetKey === "storm_400") {
+        params.fillMl = maxFill;
+      } else if (presetKey === "good_v2") {
+        params.fillMl = gProf.defaultFillMl || Math.min(p.fillMl, maxFill);
+        params.pivotMm = gProf.recommendedPivotMm || p.pivotMm;
+      } else {
+        params.fillMl = Math.min(p.fillMl, maxFill);
+      }
       clearPresetHighlight();
       if (btnEl) btnEl.classList.add("active");
       physics.resetState(params.fillMl);
@@ -331,6 +377,34 @@
     el.sliderWaveMix.addEventListener("input", function (e) {
       params.waveMix = parseInt(e.target.value, 10) / 100.0;
     });
+
+    function handleGlassChange(nextGlassId) {
+      const gProf = CFG.GLASS_CATALOG && CFG.GLASS_CATALOG[nextGlassId];
+      if (!gProf) return;
+      params.glassType = nextGlassId;
+      global.LiquidSolver.setGlassProfile(nextGlassId);
+      if (gProf.recommendedLiquid && CFG.LIQUID_TYPES[gProf.recommendedLiquid]) {
+        params.liquidType = gProf.recommendedLiquid;
+      }
+      params.fillMl = gProf.defaultFillMl || Math.min(params.fillMl, gProf.maxFillMl || 400);
+      if (params.pivotMm > 90 && gProf.recommendedPivotMm) {
+        params.pivotMm = gProf.recommendedPivotMm;
+      }
+      syncControlsFromParams();
+      triggerCADRebuild();
+      physics.resetState(params.fillMl);
+    }
+
+    if (el.selectGlass) {
+      el.selectGlass.addEventListener("change", function (e) {
+        handleGlassChange(e.target.value);
+      });
+    }
+    if (el.selectGlassTop) {
+      el.selectGlassTop.addEventListener("change", function (e) {
+        handleGlassChange(e.target.value);
+      });
+    }
 
     el.sliderFill.addEventListener("input", function (e) {
       params.fillMl = parseInt(e.target.value, 10);

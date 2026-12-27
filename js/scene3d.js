@@ -174,7 +174,7 @@
     printBedRootGroup.visible = false;
     scene.add(printBedRootGroup);
 
-    const bedSize = 380;
+    const bedSize = 440;
     const plateGeo = new THREE.BoxGeometry(bedSize, 4, bedSize);
     plateGeo.translate(0, -2, 0);
     const plateMesh = new THREE.Mesh(
@@ -184,7 +184,7 @@
     plateMesh.receiveShadow = true;
     printBedRootGroup.add(plateMesh);
 
-    const bedGrid = new THREE.GridHelper(bedSize, 19, 0x10b981, 0x334155);
+    const bedGrid = new THREE.GridHelper(bedSize, 22, 0x10b981, 0x334155);
     bedGrid.position.y = 0.2;
     printBedRootGroup.add(bedGrid);
 
@@ -270,6 +270,9 @@
         disposeHierarchy(baseMountGroup);
         disposeHierarchy(outerRingMeshHolder);
         disposeHierarchy(innerCradleMeshHolder);
+        if (currentCad.part5CapsLidGroup) {
+          disposeHierarchy(currentCad.part5CapsLidGroup);
+        }
         baseMountGroup.clear();
         outerRingMeshHolder.clear();
         innerCradleMeshHolder.clear();
@@ -359,22 +362,31 @@
           return g;
         }
 
-        const spreadX = Math.max(98, dims.baseOuterR * 0.85);
+        const spreadX = Math.max(96, dims.baseOuterR * 0.84);
         const spreadZ = Math.max(92, dims.baseOuterR * 0.82);
+        const reportParts = currentCad.printReport.parts;
+        const bedSlots =
+          reportParts.length >= 5
+            ? [
+                [-spreadX * 1.05, -spreadZ * 0.96],
+                [spreadX * 1.05, -spreadZ * 0.96],
+                [-spreadX * 1.12, spreadZ * 0.96],
+                [0, spreadZ * 1.05],
+                [spreadX * 1.15, spreadZ * 0.96]
+              ]
+            : [
+                [-spreadX, -spreadZ],
+                [spreadX, -spreadZ],
+                [-spreadX, spreadZ],
+                [spreadX, spreadZ]
+              ];
 
-        const p1 = clonePrintableOnly(currentCad.part1BaseGroup);
-        placeFlushOnBed(p1, -spreadX, -spreadZ);
-
-        const p2 = clonePrintableOnly(currentCad.part2OuterRingGroup);
-        placeFlushOnBed(p2, spreadX, -spreadZ);
-
-        const p3 = clonePrintableOnly(currentCad.part3CollarGroup);
-        placeFlushOnBed(p3, -spreadX, spreadZ);
-
-        const p4 = clonePrintableOnly(currentCad.part4LowerGroup);
-        placeFlushOnBed(p4, spreadX, spreadZ);
-
-        printPartsContainer.add(p1, p2, p3, p4);
+        reportParts.forEach(function (part, idx) {
+          const slot = bedSlots[idx] || [0, 0];
+          const cloned = clonePrintableOnly(part.node);
+          placeFlushOnBed(cloned, slot[0], slot[1]);
+          printPartsContainer.add(cloned);
+        });
       } else {
         printBedRootGroup.visible = false;
         simRootGroup.visible = true;
@@ -382,13 +394,24 @@
         horizonRing.visible = true;
         overlayGroup.visible = !!params.showVectors && params.viewMode === "sim";
 
+        const refs = currentCad.explodedRefs;
+
         if (params.viewMode === "exploded") {
-          // Sauber gestaffelte Explosionsansicht aller 4 Bauteile + Ballast + Weinglas
+          // Sauber gestaffelte Explosionsansicht aller Bauteile + Sandkammer-Deckel + 10°-Twist-Lagerkappen + Glas
           currentCad.part2OuterRingGroup.position.set(0, 65, 0);
           currentCad.part3CollarGroup.position.set(0, 130, 0);
           currentCad.part4LowerGroup.position.set(0, 55, 0);
           if (currentCad.ballastGroup) currentCad.ballastGroup.position.set(0, 10, 0);
           currentCad.glassHolderGroup.position.set(0, dims.yFootSurface + 220, 0);
+          if (refs) {
+            if (refs.sandLid) refs.sandLid.position.set(0, 44, 0);
+            if (refs.hubCap) refs.hubCap.position.set(-28, 0, 0);
+            if (refs.axis2Caps) {
+              refs.axis2Caps.forEach(function (c) {
+                c.node.position.set(0, 0, c.side * 26);
+              });
+            }
+          }
         } else {
           // Exakt montierte Seegangs-Simulation
           currentCad.part2OuterRingGroup.position.set(0, 0, 0);
@@ -396,6 +419,15 @@
           currentCad.part4LowerGroup.position.set(0, 0, 0);
           if (currentCad.ballastGroup) currentCad.ballastGroup.position.set(0, 0, 0);
           currentCad.glassHolderGroup.position.set(0, dims.yFootSurface, 0);
+          if (refs) {
+            if (refs.sandLid) refs.sandLid.position.set(0, 0, 0);
+            if (refs.hubCap) refs.hubCap.position.set(0, 0, 0);
+            if (refs.axis2Caps) {
+              refs.axis2Caps.forEach(function (c) {
+                c.node.position.set(0, 0, 0);
+              });
+            }
+          }
         }
       }
     }
@@ -636,10 +668,25 @@
       const spreadY = Math.max(98, dims.baseOuterR * 0.88);
 
       if (partId === "all") {
-        exportGroup.add(buildZUpPrintableGroup(reportParts[0].node, -spreadX, -spreadY));
-        exportGroup.add(buildZUpPrintableGroup(reportParts[1].node, spreadX, -spreadY));
-        exportGroup.add(buildZUpPrintableGroup(reportParts[2].node, -spreadX, spreadY));
-        exportGroup.add(buildZUpPrintableGroup(reportParts[3].node, spreadX, spreadY));
+        const offsets =
+          reportParts.length >= 5
+            ? [
+                [-spreadX * 1.05, -spreadY * 0.96],
+                [spreadX * 1.05, -spreadY * 0.96],
+                [-spreadX * 1.12, spreadY * 0.96],
+                [0, spreadY * 1.05],
+                [spreadX * 1.15, spreadY * 0.96]
+              ]
+            : [
+                [-spreadX, -spreadY],
+                [spreadX, -spreadY],
+                [-spreadX, spreadY],
+                [spreadX, spreadY]
+              ];
+        reportParts.forEach(function (part, idx) {
+          const off = offsets[idx] || [0, 0];
+          exportGroup.add(buildZUpPrintableGroup(part.node, off[0], off[1]));
+        });
       } else {
         const found = reportParts.find(function (p) {
           return p.id === partId;
@@ -672,14 +719,24 @@
       let filename = "Kardan_3D_Druck_STEP_Paket.stp";
 
       if (partId === "all") {
-        const offsets = [
-          [-spreadX, -spreadY],
-          [spreadX, -spreadY],
-          [-spreadX, spreadY],
-          [spreadX, spreadY]
-        ];
+        const offsets =
+          reportParts.length >= 5
+            ? [
+                [-spreadX * 1.05, -spreadY * 0.96],
+                [spreadX * 1.05, -spreadY * 0.96],
+                [-spreadX * 1.12, spreadY * 0.96],
+                [0, spreadY * 1.05],
+                [spreadX * 1.15, spreadY * 0.96]
+              ]
+            : [
+                [-spreadX, -spreadY],
+                [spreadX, -spreadY],
+                [-spreadX, spreadY],
+                [spreadX, spreadY]
+              ];
         reportParts.forEach(function (part, idx) {
-          const grp = buildZUpPrintableGroup(part.node, offsets[idx][0], offsets[idx][1]);
+          const off = offsets[idx] || [0, 0];
+          const grp = buildZUpPrintableGroup(part.node, off[0], off[1]);
           bodies.push({
             name: part.stlName.replace(/\.stl$/i, ""),
             group: grp

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D Kardan-Weinglashalter · Hochsee-Physik &amp; 3D-Druck-Simulator</title>
   <link rel="icon" type="image/svg+xml" href="assets/gimbal-icon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=4.0" />
+  <link rel="stylesheet" href="css/styles.css?v=5.0" />
 </head>
 <body>
   <!-- Vollbild 3D-WebGL Bühne mit freiem Kamera-Orbit -->
@@ -17,25 +17,37 @@
       <img src="assets/gimbal-icon.svg" alt="Kardan Icon" class="brand-icon" />
       <div>
         <div class="brand-title">
-          3D Kardan-Weinglas · Hochsee &amp; CAD-Simulator
+          3D Kardan-Glashalter · Hochsee &amp; CAD-Simulator
           <span id="badgeBearingTop" class="badge-pill">4× 608ZZ Press-Fit</span>
         </div>
         <div class="brand-sub">
-          2-Achsen-Kardanpendel · Exakte 3D-Flüssigkeitsoberfläche (bis 400 ml) · ≥30% Druckbettauflage &amp; STL-Export
+          3 CAD-Designs (inkl. Einarm C-Clip &amp; Sandbasis) · 5 Gläser · ≥30% Druckbettauflage · STL &amp; STEP
         </div>
       </div>
     </div>
 
     <div class="top-controls">
-      <!-- NEU: 1-Klick Design-Umschalter zwischen Maker-3D-Druck & Edlem Nautic-Schiffskompass -->
+      <!-- 1-Klick Design-Umschalter zwischen 3 CAD-Modellen (Nautic, Maker & Einarm C-Clip) -->
       <div class="segmented-bar design-bar" role="group" aria-label="CAD Design Stil">
         <button class="seg-btn design-btn active" data-design="nautic" type="button" title="Edles Schiffskompass-Design mit Holz-/Stahlsockel, U-Bügel &amp; geschlossenen Messingkappen">
-          🧭 Design: Nautic-Kompass
+          🧭 Nautic-Kompass
         </button>
         <button class="seg-btn design-btn" data-design="maker" type="button" title="Funktionales 3D-Druck-Design mit druckbett-planen Ringen &amp; offenen Press-Fit-Lagertürmen">
-          🛠️ Design: Maker-CAD
+          🛠️ Maker-CAD
+        </button>
+        <button class="seg-btn design-btn" data-design="single_arm" type="button" title="Einarm-Aufhängung mit Stützrippen, Doppel-Kugellager-Nabe (innen+außen), 10°-Twist-Kappen, C-Ringen &amp; Sand-Befüllbasis">
+          🦾 Einarm C-Clip
         </button>
       </div>
+
+      <!-- Schnell-Dropdown für 5 verschiedene Gläser direkt in der Top-Leiste -->
+      <select id="selectGlassTop" class="hud-select top-select" aria-label="Glasform auswählen" title="Glasform wechseln (Stielgläser &amp; schwere Tumbler)">
+        <option value="wine_goblet">🍷 Weinglas (435 ml)</option>
+        <option value="champagne_flute">🥂 Sektglas (240 ml)</option>
+        <option value="whiskey_tumbler">🥃 Whiskey-Glas (320 ml)</option>
+        <option value="lemonade_highball">🍋 Limo-Glas (420 ml)</option>
+        <option value="cocktail_martini">🍸 Cocktailglas (250 ml)</option>
+      </select>
 
       <span class="divider-v"></span>
 
@@ -107,14 +119,27 @@
 
         <div class="ctrl-row">
           <div class="ctrl-head">
+            <label class="ctrl-label" for="selectGlass">Glasform / Gefäß (5 Varianten)</label>
+          </div>
+          <select id="selectGlass" class="hud-select">
+            <option value="wine_goblet">🍷 Weinglas / Bordeaux-Kelch (435 ml)</option>
+            <option value="champagne_flute">🥂 Sektglas / Champagner-Flöte (240 ml)</option>
+            <option value="whiskey_tumbler">🥃 Whiskey-Tumbler / Eisboden (320 ml)</option>
+            <option value="lemonade_highball">🍋 Limonadenglas / Highball (420 ml)</option>
+            <option value="cocktail_martini">🍸 Cocktailglas / Martini-Coupe (250 ml)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
             <label class="ctrl-label" for="sliderFill">Flüssigkeits-Volumen im Glas</label>
             <span id="valFill" class="ctrl-val">180 ml</span>
           </div>
           <input id="sliderFill" type="range" min="0" max="400" step="5" value="180" />
           <div class="ctrl-sub">
             <span>0 ml (leer)</span>
-            <span>180 ml (Wein)</span>
-            <span>400 ml (max)</span>
+            <span id="subFillMid">180 ml (Standard)</span>
+            <span id="subFillMax">400 ml (max)</span>
           </div>
         </div>
 
@@ -124,8 +149,13 @@
           </div>
           <select id="selectLiquid" class="hud-select">
             <option value="white_wine">Weißwein (Riesling · Goldgelb)</option>
+            <option value="champagne">Sekt / Champagner (Hellgold · Brut)</option>
             <option value="red_wine">Rotwein (Bordeaux · Rubinrot)</option>
-            <option value="water">Seewasser / Testwasser (Blau)</option>
+            <option value="whiskey">Whiskey (Single Malt · Bernstein)</option>
+            <option value="lemonade">Citrus-Limonade (Frisch · Limette)</option>
+            <option value="cocktail_blue">Blue Lagoon Cocktail (Curaçao-Türkis)</option>
+            <option value="cocktail_cosmo">Cosmopolitan Cocktail (Cranberry-Pink)</option>
+            <option value="water">Seewasser / Testwasser (Klarblau)</option>
           </select>
         </div>
       </div>
@@ -411,9 +441,9 @@
           </div>
 
           <div class="metric-box">
-            <span class="m-label">Volumen im Kelch</span>
+            <span class="m-label">Volumen im Glas</span>
             <span id="valRetainedVol" class="m-val">180 / 180 ml</span>
-            <span class="m-sub">Max. Randvoll: 438 ml</span>
+            <span id="valMaxCapSub" class="m-sub">Max. Randvoll: 438 ml</span>
           </div>
         </div>
       </div>
@@ -499,15 +529,15 @@
   </div>
 
   <!-- Offline-fähige klassische Skripte (funktionieren direkt per file:// aus dem ZIP-Archiv!) -->
-  <script src="vendor/three.min.js?v=4.0"></script>
-  <script src="vendor/OrbitControls.js?v=4.0"></script>
-  <script src="vendor/STLExporter.js?v=4.0"></script>
-  <script src="js/config.js?v=4.0"></script>
-  <script src="js/liquidSolver.js?v=4.0"></script>
-  <script src="js/cadBuilder.js?v=4.0"></script>
-  <script src="js/stepExporter.js?v=4.0"></script>
-  <script src="js/physicsEngine.js?v=4.0"></script>
-  <script src="js/scene3d.js?v=4.0"></script>
-  <script src="js/app.js?v=4.0"></script>
+  <script src="vendor/three.min.js?v=5.0"></script>
+  <script src="vendor/OrbitControls.js?v=5.0"></script>
+  <script src="vendor/STLExporter.js?v=5.0"></script>
+  <script src="js/config.js?v=5.0"></script>
+  <script src="js/liquidSolver.js?v=5.0"></script>
+  <script src="js/cadBuilder.js?v=5.0"></script>
+  <script src="js/stepExporter.js?v=5.0"></script>
+  <script src="js/physicsEngine.js?v=5.0"></script>
+  <script src="js/scene3d.js?v=5.0"></script>
+  <script src="js/app.js?v=5.0"></script>
 </body>
 </html>
